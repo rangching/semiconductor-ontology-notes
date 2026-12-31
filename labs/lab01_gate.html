@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>量測紀錄守門員｜互動實驗</title>
+<link rel="stylesheet" href="../site.css">
+<style>
+.lab-wrap{max-width:1100px;margin:0 auto;padding:12px 14px 28px}
+h1{font-size:24px;margin:0 0 2px}
+.goal{margin:0;font-weight:700}
+.tasks{margin:6px 0;padding-left:22px}
+.syn{display:inline-block;font-size:13px;color:var(--dim);border:1px solid var(--line);border-radius:99px;padding:0 10px;background:var(--surface)}
+.back{display:inline-flex;align-items:center;min-height:44px}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.btn[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff;font-weight:700}
+.bar{position:sticky;top:0;z-index:5;background:var(--surface);border:2px solid var(--axis);border-radius:var(--radius);padding:6px 12px;margin-bottom:10px}
+.bar[data-status=blocked]{border-color:var(--warn);background:#FCEEEC}
+.bar[data-status=warning]{border-color:var(--amber);background:#FFF5DC}
+.bar[data-status=clear]{border-color:var(--ok);background:#E5F1E8}
+.bar b{font-size:17px}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:2px;min-height:24px}
+.chip{font-size:13px;font-weight:700;border-radius:5px;padding:0 6px;background:#fff;border:1px solid currentColor;font-family:ui-monospace,"SF Mono",Consolas,monospace}
+.v{color:var(--warn)} .w{color:var(--amber)} .o{color:var(--ok)}
+.cols{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.cols>*{min-width:0}
+@media (min-width:760px){.cols{grid-template-columns:minmax(0,370px) minmax(0,1fr);grid-template-areas:"ctl res"}.ctl{grid-area:ctl}.res{grid-area:res}}
+.recs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.recs .btn{flex-direction:column;gap:0;padding:4px 12px;line-height:1.3}
+.recs small{font-size:12px}
+.rule{background:var(--surface);border:1px solid var(--line);border-left:6px solid var(--warn);border-radius:var(--radius);padding:8px 12px;margin-bottom:8px;overflow-wrap:anywhere}
+.rule.isw{border-left-color:var(--amber)} .rule.iso{border-left-color:var(--ok)}
+.rule code{font-size:14px;font-weight:800}
+.rule p{margin:2px 0}
+.rule .fix{font-size:14px;color:var(--dim)}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px;margin:0}
+.f{min-width:0;display:flex;flex-direction:column;justify-content:flex-end}
+.f.wide{grid-column:1/-1}
+.f label{font-size:14px;color:var(--dim);line-height:1.4}
+.f input,.f select{min-width:0;width:100%}
+input[type=range]{width:100%;min-height:44px;accent-color:var(--accent);margin:0}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:8px;align-items:center}
+pre{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:8px;font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere}
+summary{display:flex;align-items:center;min-height:44px;cursor:pointer;color:var(--link)}
+.foot{font-size:14px;color:var(--dim);border-top:1px solid var(--line);margin-top:16px;padding-top:8px}
+</style>
+</head>
+<body>
+<main class="lab-wrap">
+  <header>
+    <a class="back" id="back" href="../index.html#u01/lab" hidden>← 回自學站</a>
+    <h1>量測紀錄守門員</h1>
+    <p class="goal">目標：改一筆量測紀錄的欄位，看哪條規則擋下它、為什麼、怎麼補救。</p>
+    <ol class="tasks">
+      <li>按「正常」，再把「黑箱」改成開著。多了哪個規則碼？</li>
+      <li>按「850／1000 只警告」，再把落針數改成 1000。警告和違規差在哪？</li>
+      <li>按「故障：6 個違規」（6 種錯誤各放一次；練習工具包的故障批是同樣 6 種問題，重複出現在三筆裡，共 10 則），逐條說出回實驗室要做什麼：補記、換針重量、關黑箱重量，或照實隔離。在這裡改欄位只是看規則怎麼反應；實際紀錄不可為了通過而改數值、來源或機制。</li>
+    </ol>
+    <span class="syn">教學示意｜合成資料</span>
+  </header>
+
+  <div class="presets" role="group" aria-label="預設組合">
+    <button type="button" class="btn" data-preset="normal">正常</button>
+    <button type="button" class="btn" data-preset="fault">故障：6 個違規</button>
+    <button type="button" class="btn" data-preset="w850">850／1000 只警告</button>
+    <button type="button" class="btn" data-preset="noT">漏填溫度</button>
+    <button type="button" class="btn" data-preset="str">"false" 字串</button>
+  </div>
+
+  <div class="bar" id="bar">
+    <div role="status" aria-live="polite"><b id="status"></b> <span id="counts"></span></div>
+    <div class="chips" id="chips"></div>
+  </div>
+
+  <div class="recs" id="recs" role="group" aria-label="選擇紀錄"></div>
+
+  <div class="cols">
+    <section class="res" aria-label="亮起的規則">
+      <div id="rules"></div>
+      <details><summary>看這筆紀錄的 JSON</summary><pre id="json"></pre></details>
+    </section>
+
+    <section class="ctl" aria-label="紀錄欄位">
+      <div class="fields">
+        <div class="f wide"><label for="probe_touchdowns">探針落針數（次）</label>
+          <div class="pair"><input type="range" id="tdRange" min="0" max="1200" step="10" aria-label="探針落針數滑桿"><input type="text" inputmode="numeric" id="probe_touchdowns" data-k="probe_touchdowns" data-num></div></div>
+        <div class="f"><label for="probe_max_touchdowns">落針上限（依探針規格書）</label><input type="text" inputmode="numeric" id="probe_max_touchdowns" data-k="probe_max_touchdowns" data-num></div>
+        <div class="f"><label for="dark_box_closed">黑箱</label><select id="dark_box_closed" data-k="dark_box_closed" data-bool="關好（true）|開著（false）"></select></div>
+        <div class="f"><label for="temperature_K">溫度（K）</label><input type="text" inputmode="decimal" id="temperature_K" data-k="temperature_K" data-num placeholder="沒填"></div>
+        <div class="f"><label for="parameter">參數</label><select id="parameter" data-k="parameter"></select></div>
+        <div class="f" data-show="val"><label for="value">數值</label><input type="text" inputmode="decimal" id="value" data-k="value" data-num placeholder="沒填"></div>
+        <div class="f" data-show="val"><label for="unit">單位</label><select id="unit" data-k="unit"></select></div>
+        <div class="f wide" data-show="ss"><label for="mechanism">導通機制（SS 必填）</label><select id="mechanism" data-k="mechanism"></select></div>
+        <div class="f" data-show="rw"><label for="hrs_ohm">高阻態 HRS（Ω）</label><input type="text" inputmode="decimal" id="hrs_ohm" data-k="hrs_ohm" data-num placeholder="沒填"></div>
+        <div class="f" data-show="rw"><label for="lrs_ohm">低阻態 LRS（Ω）</label><input type="text" inputmode="decimal" id="lrs_ohm" data-k="lrs_ohm" data-num placeholder="沒填"></div>
+        <div class="f" data-show="rw"><label for="hrs_read_V">HRS 讀取電壓（V）</label><input type="text" inputmode="decimal" id="hrs_read_V" data-k="hrs_read_V" data-num placeholder="沒填"></div>
+        <div class="f" data-show="rw"><label for="lrs_read_V">LRS 讀取電壓（V）</label><input type="text" inputmode="decimal" id="lrs_read_V" data-k="lrs_read_V" data-num placeholder="沒填"></div>
+        <div class="f wide"><label for="source_class">資料來源類別</label><select id="source_class" data-k="source_class"></select></div>
+        <div class="f wide"><label for="claimed_as_measured">是否宣稱實測（claimed_as_measured）</label><select id="claimed_as_measured" data-k="claimed_as_measured" data-bool="是（true）|否（false）"></select></div>
+      </div>
+    </section>
+  </div>
+
+  <p class="foot" id="foot"></p>
+</main>
+
+<script src="../rules.js"></script>
+<script>
+(() => {
+"use strict";
+const R = window.RULES;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+if (window.self === window.top) $("back").hidden = false;
+
+/* 怎麼補救：查不到的規則碼用通用說明，所以新增規則也顯示得出來 */
+const FIX = {
+  "V-MISSING": "補上這個欄位。要在量測當下記，事後猜的值不算。",
+  "V-TYPE": "改成正確型別：是非欄位只填 true／false（不加引號），數值欄位不混入文字。",
+  "V-ENUM": "從清單裡選正確寫法；系統不會自動改。",
+  "V-UNIT": "換成這個參數接受的單位，並回原始檔確認數值有沒有跟著換算。",
+  "V-PROBE-ID": "查清楚實際用哪一支探針，更正紀錄或登記表。",
+  "V-PROBE-LIFE": "換探針並登記，用新探針複測；舊紀錄保留，標成隔離。",
+  "W-PROBE-LIFE": "排定更換時間；這筆資料交給人覆核。",
+  "V-DARKBOX": "關好黑箱，等暗電流回到事先訂的基線再重量。",
+  "V-TEMP": "查溫度計讀值與單位：這一欄填克耳文（K）。",
+  "W-TEMP-CHECK": "確認是不是把攝氏當成克耳文；若確實是低溫量測，附上溫度計讀值。",
+  "V-VALUE": "回原始檔查正負號、單位，以及有沒有填錯欄。",
+  "V-SS-LIMIT": "先查單位、閘極漏電與正反掃遲滯；機制沒弄清楚前不要放行。",
+  "W-SS-STEEP": "附上正反掃遲滯、閘極漏電與可重複性的證據。",
+  "V-WINDOW": "回原始檔確認兩個狀態與讀取條件。窗口不夠就照實記錄，不能改數字。",
+  "V-READ-V": "用同一個讀取電壓重讀兩個狀態再比較。",
+  "V-SOURCE": "模擬或合成資料就把宣稱改成 false。來源類別不能為了過關而改。",
+  "V-HASH": "對原始檔重算 SHA-256，貼上完整的 64 個字元。",
+  "W-TRACE": "補上原始檔位置、雜湊值或校正日期。"
+};
+const FIX_ANY = "照上面的原因修正欄位或補上證據，再檢查一次；拿不準就交給負責人覆核。";
+
+/* 三筆合成紀錄 */
+const base = (id, dev, extra) => ({
+  record_id: id, batch_id: "SYN-IGZO-2026A", device_id: dev, instrument_id: "INST-SMU-01",
+  probe_id: "TIP-01", probe_registry_id: "TIP-01", probe_touchdowns: 320, probe_max_touchdowns: 1000,
+  dark_box_closed: true, temperature_K: 300, ...extra,
+  raw_uri: "raw/" + id + ".csv", sha256: "0123456789abcdef".repeat(4), calibration_date: "2026-11-01"
+});
+const normal = () => [
+  base("SYN-A01-SS", "SYN-DEV-TFT-A1", { parameter: "SS", value: 128.4, unit: "mV/dec", mechanism: "thermionic", source_class: "synthetic", claimed_as_measured: false }),
+  base("SYN-A01-VTH", "SYN-DEV-TFT-A1", { parameter: "Vth", value: 0.42, unit: "V", source_class: "synthetic", claimed_as_measured: false }),
+  base("SYN-A02-WIN", "SYN-DEV-RRAM-A1", { parameter: "resistance_window", hrs_ohm: 62000, lrs_ohm: 1200, hrs_read_V: 0.1, lrs_read_V: 0.1, source_class: "synthetic", claimed_as_measured: false })
+];
+const PRESETS = {
+  normal,
+  fault: () => { // 三筆紀錄放 6 種錯誤
+    const [a, b, c] = normal();
+    Object.assign(a, { probe_touchdowns: 1080, dark_box_closed: false, value: 42.3, source_class: "simulated", claimed_as_measured: true });
+    Object.assign(b, { value: 1.38, unit: "" });
+    c.hrs_ohm = 5040;
+    return [a, b, c];
+  },
+  w850: () => { const r = normal(); r[0].probe_touchdowns = 850; return r; },
+  noT: () => { const r = normal(); delete r[0].temperature_K; return r; },
+  str: () => { const r = normal(); r[0].claimed_as_measured = "false"; return r; }
+};
+
+/* 下拉選單 */
+const opt = (v, t) => `<option value="${esc(v)}">${esc(t)}</option>`;
+const NONE = opt("__none", "（沒填）");
+$("parameter").innerHTML = R.PARAMS.map(p => opt(p, p === "resistance_window" ? "resistance_window（電阻窗口）" : p)).join("") + opt("ss", "ss（小寫，寫錯示範）") + NONE;
+$("unit").innerHTML = [...new Set(Object.values(R.UNITS).flat())].map(u => opt(u, u)).join("") + NONE;
+const MECH = { thermionic: "熱離子 thermionic", tunneling: "穿隧 tunneling", negative_capacitance: "負電容 negative_capacitance" };
+$("mechanism").innerHTML = R.MECHS.map(m => opt(m, MECH[m] || m)).join("") + NONE;
+const SRC = { measured: "實測 measured", simulated: "模擬 simulated", synthetic: "合成 synthetic" };
+$("source_class").innerHTML = R.SOURCES.map(m => opt(m, SRC[m] || m)).join("") + NONE;
+document.querySelectorAll("[data-bool]").forEach(el => {
+  const [y, n] = el.dataset.bool.split("|");
+  el.innerHTML = opt("true", y) + opt("false", n) + opt("str", '字串 "false"（加了引號）') + NONE;
+});
+
+let records = normal(), cur = 0;
+const rec = () => records[cur];
+const fields = [...document.querySelectorAll("[data-k]")];
+
+function fill() {
+  const r = rec();
+  for (const el of fields) {
+    const v = r[el.dataset.k];
+    if (el.dataset.bool !== undefined) el.value = v === true ? "true" : v === false ? "false" : v === undefined ? "__none" : "str";
+    else if (el.tagName === "SELECT") el.value = v === undefined || v === "" ? "__none" : v;
+    else el.value = v === undefined ? "" : String(v);
+  }
+  $("tdRange").value = typeof r.probe_touchdowns === "number" ? r.probe_touchdowns : 0;
+}
+
+function render() {
+  const results = records.map(r => R.checkRecord(r));
+  const count = (list, p) => list.reduce((n, x) => n + x.codes.filter(c => c.startsWith(p)).length, 0);
+  const nv = count(results, "V-"), nw = count(results, "W-");
+  const status = nv ? "blocked" : nw ? "warning" : "clear";
+  $("bar").dataset.status = status;
+  $("status").textContent = R.STATUS_TEXT[status];
+  $("counts").textContent = `三筆合計：違規 ${nv}、警告 ${nw}`;
+  const x = results[cur];
+  $("chips").innerHTML = x.issues.length
+    ? `<span>本筆：</span>` + x.issues.map(i => `<span class="chip ${i.code.startsWith("V-") ? "v" : "w"}">${esc(i.code)}</span>`).join("")
+    : `<span class="o">本筆沒有亮起任何規則</span>`;
+  $("recs").innerHTML = records.map((r, i) => {
+    const v = results[i].codes.filter(c => c.startsWith("V-")).length, w = results[i].codes.length - v;
+    return `<button type="button" class="btn" data-rec="${i}" aria-pressed="${i === cur}"><span>紀錄 ${"ABC"[i]}｜${esc(r.parameter === "resistance_window" ? "電阻窗口" : r.parameter || "沒填參數")}</span><small>違規 ${v}・警告 ${w}</small></button>`;
+  }).join("");
+  const sorted = [...x.issues].sort((a, b) => (a.code.startsWith("V-") ? 0 : 1) - (b.code.startsWith("V-") ? 0 : 1));
+  $("rules").innerHTML = sorted.length
+    ? sorted.map(i => `<div class="rule ${i.code.startsWith("V-") ? "" : "isw"}" data-code="${esc(i.code)}"><code class="${i.code.startsWith("V-") ? "v" : "w"}">${esc(i.code)}</code> ${i.code.startsWith("V-") ? "違規（隔離）" : "警告（人工覆核）"}<p>${esc(i.msg)}</p><p class="fix"><b>怎麼補救：</b>${esc(FIX[i.code] || FIX_ANY)}</p></div>`).join("")
+    : `<div class="rule iso"><b class="o">${esc(R.STATUS_TEXT.clear)}</b><p class="fix">${esc(R.DISCLAIMER)}</p></div>`;
+  $("json").textContent = JSON.stringify(rec(), null, 2);
+  const p = rec().parameter;
+  document.querySelectorAll("[data-show]").forEach(el => {
+    el.hidden = el.dataset.show === "rw" ? p !== "resistance_window" : el.dataset.show === "val" ? p === "resistance_window" : p !== "SS";
+  });
+}
+
+function setField(el) {
+  const k = el.dataset.k, r = rec();
+  let v = el.value;
+  if (el.dataset.bool !== undefined) v = v === "true" ? true : v === "false" ? false : v === "str" ? "false" : undefined;
+  else if (el.tagName === "SELECT") v = v === "__none" ? undefined : v;
+  else if (v.trim() === "") v = undefined;
+  else if (R.num(v) !== null) v = R.num(v); // 看不懂的文字照原樣交給規則，會亮 V-TYPE
+  if (v === undefined) delete r[k]; else r[k] = v;
+  if (k === "probe_touchdowns") $("tdRange").value = typeof v === "number" ? v : 0;
+  clearPreset();
+  render();
+}
+const clearPreset = () => document.querySelectorAll("[data-preset]").forEach(b => b.setAttribute("aria-pressed", "false"));
+function load(name) {
+  records = PRESETS[name](); cur = 0; fill(); render();
+  document.querySelectorAll("[data-preset]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.preset === name)));
+}
+
+fields.forEach(el => el.addEventListener(el.tagName === "SELECT" ? "change" : "input", () => setField(el)));
+$("tdRange").addEventListener("input", e => { rec().probe_touchdowns = +e.target.value; $("probe_touchdowns").value = e.target.value; clearPreset(); render(); });
+document.querySelectorAll("[data-preset]").forEach(b => b.addEventListener("click", () => load(b.dataset.preset)));
+$("recs").addEventListener("click", e => {
+  const b = e.target.closest("[data-rec]"); if (!b) return;
+  cur = +b.dataset.rec; fill(); render();
+  $("recs").querySelector(`[data-rec="${cur}"]`).focus();
+});
+$("foot").textContent = "教學示意｜合成資料。規則與工作台共用同一份程式。" + R.DISCLAIMER;
+load("normal");
+})();
+</script>
+</body>
+</html>

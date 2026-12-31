@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>假電流拆解台｜互動實驗</title>
+<link rel="stylesheet" href="../site.css">
+<style>
+.lab-wrap{max-width:1100px;margin:0 auto;padding:12px 14px 28px}
+h1{font-size:24px;margin:0 0 2px}
+h2{font-size:17px;margin:0 0 4px}
+.goal{margin:0;font-weight:700}
+.tasks{margin:6px 0;padding-left:22px}
+.syn{display:inline-block;font-size:13px;color:var(--dim);border:1px solid var(--line);border-radius:99px;padding:0 10px;background:var(--surface)}
+.back{display:inline-flex;align-items:center;min-height:44px}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.btn[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff;font-weight:700}
+.cols{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.cols>*{min-width:0}
+.mini{position:sticky;top:0;z-index:5;background:var(--ink);color:#fff;border-radius:var(--radius);padding:4px 12px;margin-bottom:10px;font-size:14px}
+.mini b{font-size:17px}
+@media (min-width:760px){.mini{display:none}.cols{grid-template-columns:minmax(0,330px) minmax(0,1fr);grid-template-areas:"ctl res"}.ctl{grid-area:ctl}.res{grid-area:res}}
+.sum{background:var(--surface);border:2px solid var(--data);border-radius:var(--radius);padding:8px 12px;margin-bottom:10px}
+.sum .lbl{font-size:14px;color:var(--dim)}
+.big{font-size:28px;font-weight:800;overflow-wrap:anywhere}
+.sum p{margin:2px 0}
+.bars{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:8px 12px}
+.b{margin:0 0 10px}
+.b .h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.b .h b:last-child{font-size:18px;font-variant-numeric:tabular-nums}
+.track{position:relative;height:18px;background:var(--surface2);border-radius:4px;overflow:hidden}
+.track i{display:block;height:100%;background:var(--accent)}
+.track .ghost{position:absolute;top:0;height:100%;width:3px;background:var(--text)}
+.b.true .track i{background:var(--ok)}
+.b.total .track i{background:var(--data)}
+.b.total{border-top:2px solid var(--ink);padding-top:8px}
+.b small{display:block;color:var(--dim);font-size:13px;line-height:1.5}
+.axis{display:flex;justify-content:space-between;font-size:12px;color:var(--dim)}
+fieldset{border:1px solid var(--line);border-radius:var(--radius);margin:0 0 10px;padding:4px 10px 8px;min-width:0}
+legend{font-weight:700;font-size:15px}
+.f{margin-bottom:6px}
+.f label{display:block;font-size:14px;color:var(--dim);line-height:1.4}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:8px;align-items:center}
+.pair input[type=text]{min-width:0}
+input[type=range]{width:100%;min-height:44px;accent-color:var(--accent);margin:0}
+.toggle-row{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer;font-weight:700}
+.toggle-row input{width:22px;height:22px;accent-color:var(--accent)}
+.safety ul{margin:4px 0;padding-left:20px}
+.model{background:var(--surface);border-left:4px solid var(--amber);padding:6px 12px;margin:10px 0}
+.model ul{margin:4px 0;padding-left:20px}
+.foot{font-size:14px;color:var(--dim);border-top:1px solid var(--line);margin-top:16px;padding-top:8px}
+</style>
+</head>
+<body>
+<main class="lab-wrap">
+  <header>
+    <a class="back" id="back" href="../index.html#u11/lab" hidden>← 回自學站</a>
+    <h1>假電流拆解台</h1>
+    <p class="goal">目標：螢幕上的電流，有多少真的是元件的？把假電流一項一項拆開看。</p>
+    <ol class="tasks">
+      <li>勾選 Guard：「絕緣漏電」掉了幾倍？</li>
+      <li>把掃描速率 dV/dt 調大 10 倍：哪一項跟著變大？</li>
+      <li>按「趕時間」：沒等穩、積分太短，讀值出了什麼事？</li>
+    </ol>
+    <span class="syn">教學示意｜合成資料</span>
+  </header>
+
+  <div class="safety" role="note">
+    <p><b>注意：Guard 端點帶電。</b>Guard 和 Force（高端輸出）同電位，Force 有危險電壓時，Guard 也有。不可徒手碰。</p>
+    <ul>
+      <li>高壓量測把 Guard 視同帶電端：最外層接地屏蔽、機殼接地、互鎖缺一不可；超過 30 Vrms／42 Vpeak，要有完整包住待測物的屏蔽罩。</li>
+      <li>不要把 Guard 接到地、機殼、其他輸出或另一個 Guard。</li>
+      <li>互鎖不得短接或繞過。低電壓檔可能不受互鎖限制，能開輸出不代表沒有電擊風險。</li>
+      <li>關輸出不等於已放電。改接線前移除電源、放掉電容和纜線的電荷，確認沒有電壓才碰。</li>
+    </ul>
+    <p>一切以所屬單位環安規定與負責人核可為準。</p>
+  </div>
+
+  <div class="presets" role="group" aria-label="預設組合">
+    <button type="button" class="btn" data-preset="plain">沒開 Guard</button>
+    <button type="button" class="btn" data-preset="guard">開 Guard</button>
+    <button type="button" class="btn" data-preset="sweep">快掃 100 V/s</button>
+    <button type="button" class="btn" data-preset="rush">趕時間</button>
+  </div>
+
+  <div class="mini" aria-hidden="true">讀值 <b id="mTotal"></b>｜真值 <b id="mTrue"></b>｜市電 <b id="mSwing"></b></div>
+
+  <div class="cols">
+    <section class="res" aria-label="假電流分解">
+      <div class="sum">
+        <div role="status" aria-live="polite">
+          <span class="lbl">螢幕讀值（市電項另外用 ± 表示）</span>
+          <div class="big" data-o="total" id="total"></div>
+          <p>市電擺動：<b data-o="swing" id="swing"></b></p>
+          <p id="verdict"></p>
+        </div>
+      </div>
+      <div class="bars">
+        <div class="axis" aria-hidden="true"><span>0.01 fA</span><span>對數刻度：每一格差 10 倍以上</span><span>10 µA</span></div>
+        <div class="b true"><div class="h"><b>元件的真實電流</b><b data-o="true" id="vTrue"></b></div><div class="track"><i id="bTrue"></i></div></div>
+        <div class="b"><div class="h"><b>① 絕緣漏電</b><b data-o="leak" id="vLeak"></b></div><div class="track"><i id="bLeak"></i><span class="ghost" id="ghost" hidden></span></div><small id="nLeak"></small></div>
+        <div class="b"><div class="h"><b>② 位移電流</b><b data-o="disp" id="vDisp"></b></div><div class="track"><i id="bDisp"></i></div><small>耦合電容 × 掃描速率。改掃描速率它就跟著改，這是辨認它的方法。</small></div>
+        <div class="b"><div class="h"><b>③ 沒等穩，少讀的量</b><b data-o="short" id="vShort"></b></div><div class="track"><i id="bShort"></i></div><small>RC 殘量 <b data-o="res" id="res"></b>（等了 <b id="nRC"></b> 個 RC）。這一項讓讀值「變小」。</small></div>
+        <div class="b"><div class="h"><b>④ 市電干擾殘量</b><b data-o="mains" id="vMains"></b></div><div class="track"><i id="bMains"></i></div><small>積分窗殘量 <b data-o="mres" id="mres"></b>（積分 <b id="tInt"></b>）。正負隨相位變，只能寫成 ±。</small></div>
+        <div class="b total"><div class="h"><b>合計讀值</b><b id="vTotal"></b></div><div class="track"><i id="bTotal"></i></div></div>
+      </div>
+    </section>
+
+    <section class="ctl" aria-label="接線與量測條件">
+      <fieldset><legend>元件與接線</legend>
+        <div class="f"><label for="Itrue">元件真實電流（A）</label><div class="pair"><input type="range" id="ItrueR" min="-15" max="-6" step="0.1" data-log aria-label="真實電流滑桿（對數）"><input type="text" id="Itrue"></div></div>
+        <div class="f"><label for="V">偏壓 V（V）</label><div class="pair"><input type="range" id="VR" min="0" max="200" step="1" aria-label="偏壓滑桿"><input type="text" inputmode="decimal" id="V"></div></div>
+        <div class="f"><label for="Riso">絕緣電阻 R_iso（Ω）</label><div class="pair"><input type="range" id="RisoR" min="8" max="15" step="0.1" data-log aria-label="絕緣電阻滑桿（對數）"><input type="text" id="Riso"></div></div>
+        <label class="toggle-row"><input type="checkbox" id="guardOn">開啟 Guard（讓絕緣兩端幾乎同電位）</label>
+        <div class="f"><label for="dVos">Guard 失調電壓 ΔVos（mV）</label><div class="pair"><input type="range" id="dVosR" min="0" max="5" step="0.1" aria-label="Guard 失調電壓滑桿"><input type="text" inputmode="decimal" id="dVos"></div><span class="hint">預設 1 mV 是假設值；單元 11 用規格上限 4 mV。</span></div>
+      </fieldset>
+      <fieldset><legend>掃描</legend>
+        <div class="f"><label for="Cc">耦合電容 Cc（pF）</label><div class="pair"><input type="range" id="CcR" min="-3" max="2" step="0.1" data-log aria-label="耦合電容滑桿（對數）"><input type="text" id="Cc"></div></div>
+        <div class="f"><label for="dVdt">掃描速率 dV/dt（V/s）</label><div class="pair"><input type="range" id="dVdtR" min="-3" max="3" step="0.1" data-log aria-label="掃描速率滑桿（對數）"><input type="text" id="dVdt"></div></div>
+      </fieldset>
+      <fieldset><legend>等待與積分</legend>
+        <div class="f"><label for="Rs">量測迴路電阻 R（Ω）</label><div class="pair"><input type="range" id="RsR" min="3" max="12" step="0.1" data-log aria-label="迴路電阻滑桿（對數）"><input type="text" id="Rs"></div></div>
+        <div class="f"><label for="Cs">量測迴路電容 C（pF）</label><div class="pair"><input type="range" id="CsR" min="0" max="4" step="0.1" data-log aria-label="迴路電容滑桿（對數）"><input type="text" id="Cs"></div></div>
+        <div class="f"><label for="wait">加偏壓後的等待時間 t（s）</label><div class="pair"><input type="range" id="waitR" min="0" max="5" step="0.05" aria-label="等待時間滑桿"><input type="text" inputmode="decimal" id="wait"></div></div>
+        <div class="f"><label for="nplc">積分時間（NPLC：幾個市電週期）</label><div class="pair"><input type="range" id="nplcR" min="-2" max="2" step="0.05" data-log aria-label="積分時間滑桿（對數）"><input type="text" id="nplc"></div></div>
+        <div class="f"><label for="freq">市電頻率</label><select id="freq"><option value="60">60 Hz</option><option value="50">50 Hz</option></select></div>
+        <div class="f"><label for="Imains">市電干擾電流振幅（A，假設值）</label><div class="pair"><input type="range" id="ImainsR" min="-15" max="-9" step="0.1" data-log aria-label="市電干擾振幅滑桿（對數）"><input type="text" id="Imains"></div></div>
+      </fieldset>
+    </section>
+  </div>
+
+  <div class="model"><b>這個模型做了哪些簡化</b>
+    <ul>
+      <li>合計讀值＝（真實電流＋絕緣漏電）×（1－RC 殘量）＋位移電流。</li>
+      <li>RC 殘量：把整條量測迴路當成單一 RC，剛加偏壓後，直流部分只爬到最終值的（1－殘量）倍。實際常有多個時間常數和介電吸收，要更久。</li>
+      <li>位移電流當成掃描中一直存在的固定值，畫成正的。實際正負號依量測端點和掃描方向而定；停下來等的階梯掃描，這一項會衰減掉。</li>
+      <li>市電項＝干擾振幅 × 積分窗殘量。正負看相位，所以不加進合計，只用 ± 表示。</li>
+      <li>沒有算雜訊、電荷捕捉、接觸問題。</li>
+      <li>Guard 開啟後的漏電只用失調電壓估。各機型不同，查自己機型的規格，再用開路底噪實測。</li>
+    </ul>
+  </div>
+  <p class="foot">教學示意｜合成資料。估算結果不代表量得到或量得準；實際量測以所屬單位環安規定與負責人核可為準。</p>
+</main>
+
+<script src="../rules.js"></script>
+<script>
+(() => {
+"use strict";
+const R = window.RULES;
+const $ = id => document.getElementById(id);
+if (window.self === window.top) $("back").hidden = false;
+const KEYS = ["Itrue", "V", "Riso", "dVos", "Cc", "dVdt", "Rs", "Cs", "wait", "nplc", "Imains"];
+const BASE = { Itrue: "1e-12", V: 10, Riso: "1e12", guard: false, dVos: 1, Cc: 0.1, dVdt: 1, Rs: "1e9", Cs: 100, wait: 0.7, nplc: 1, freq: 60, Imains: "1e-12" };
+const PRESETS = {
+  plain: BASE,
+  guard: { ...BASE, guard: true },
+  sweep: { ...BASE, guard: true, dVdt: 100 },
+  rush: { ...BASE, guard: true, wait: 0.1, nplc: 0.1 }
+};
+const isLog = k => $(k + "R").hasAttribute("data-log");
+
+/* 長條：對數刻度 0.01 fA（1e-17 A）到 10 µA（1e-5 A） */
+const width = i => i > 0 ? Math.min(100, Math.max(1, (Math.log10(i) + 17) / 12 * 100)) : 0;
+const bar = (id, i) => { $(id).style.width = width(i) + "%"; };
+const amp = i => !(Number.isFinite(i)) ? "—" : i !== 0 && Math.abs(i) < 1e-18 ? "小於 1 aA" : R.fmtA(i);
+const ratio = x => x >= 100 ? Math.round(x).toLocaleString("en-US") : String(Number(x.toPrecision(3)));
+
+function render() {
+  const p = {};
+  for (const k of KEYS) p[k] = R.num($(k).value);
+  const f = +$("freq").value, guard = $("guardOn").checked;
+  const ok = KEYS.every(k => p[k] !== null && p[k] >= 0) && p.Riso > 0 && p.Rs > 0 && p.Cs > 0;
+  if (!ok) {
+    for (const id of ["total", "swing", "vTrue", "vLeak", "vDisp", "vShort", "vMains", "vTotal", "res", "mres", "nRC", "tInt"]) $(id).textContent = "—";
+    for (const id of ["bTrue", "bLeak", "bDisp", "bShort", "bMains", "bTotal"]) bar(id, 0);
+    $("ghost").hidden = true;
+    $("nLeak").textContent = "";
+    $("verdict").textContent = "有欄位不是數值或超出範圍（電阻、電容要大於 0，其他不可為負）。";
+    mini();
+    return;
+  }
+  const noGuard = R.iCoax(p.V, p.Riso);
+  const leak = guard ? R.iGuard(p.dVos * 1e-3, p.Riso) : noGuard;
+  const disp = R.iDisp(p.Cc * 1e-12, p.dVdt);
+  const rc = p.Rs * p.Cs * 1e-12;
+  const res = R.residual(p.wait, rc);
+  const tInt = p.nplc / f;
+  let mres = R.mainsResidual(f, tInt); if (mres < 1e-9) mres = 0;
+  const dc = p.Itrue + leak, short = dc * res, mains = p.Imains * mres;
+  const total = dc - short + disp;
+  $("vTrue").textContent = amp(p.Itrue); bar("bTrue", p.Itrue);
+  $("vLeak").textContent = amp(leak); bar("bLeak", leak);
+  $("ghost").hidden = !(guard && noGuard > 0);
+  $("ghost").style.left = `calc(${width(noGuard)}% - 3px)`;
+  $("nLeak").textContent = guard ? `Guard 開：用 ΔVos／R_iso 估。黑線是沒開 Guard 的值 ${amp(noGuard)}。` : "Guard 關：偏壓整個跨在絕緣上，漏電＝V／R_iso。";
+  $("vDisp").textContent = amp(disp); bar("bDisp", disp);
+  $("vShort").textContent = short > 0 ? "−" + amp(short) : "0 A"; bar("bShort", short);
+  $("res").textContent = res === 0 ? "0%" : Number((res * 100).toPrecision(3)) + "%";
+  $("nRC").textContent = Number((p.wait / rc).toPrecision(3));
+  $("vMains").textContent = "±" + amp(mains); bar("bMains", mains);
+  $("mres").textContent = mres === 0 ? "0" : mres.toFixed(3);
+  $("tInt").textContent = `${Number((tInt * 1000).toPrecision(3))} ms`;
+  $("total").textContent = amp(total);
+  $("swing").textContent = "±" + amp(mains);
+  $("vTotal").textContent = amp(total); bar("bTotal", total);
+  let say = "真實電流設成 0：看到的全是假電流。";
+  if (p.Itrue > 0) {
+    const x = total / p.Itrue;
+    say = `讀值是真實電流的 ${ratio(x)} 倍。` + (mains > 0.1 * p.Itrue ? "市電擺動超過真值的 10%。" : "");
+  }
+  $("verdict").textContent = say;
+  mini();
+}
+function mini() {
+  $("mTotal").textContent = $("total").textContent;
+  $("mTrue").textContent = $("vTrue").textContent;
+  $("mSwing").textContent = $("swing").textContent;
+}
+
+function setAll(v, name) {
+  for (const k of KEYS) {
+    $(k).value = String(v[k]);
+    const n = R.num(v[k]);
+    $(k + "R").value = isLog(k) ? Math.log10(n) : n;
+    $(k).removeAttribute("aria-invalid"); valueText(k);
+  }
+  $("freq").value = String(v.freq);
+  $("guardOn").checked = v.guard;
+  document.querySelectorAll("[data-preset]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.preset === name)));
+  render();
+}
+const clearPreset = () => document.querySelectorAll("[data-preset]").forEach(b => b.setAttribute("aria-pressed", "false"));
+const valueText = k => $(k + "R").setAttribute("aria-valuetext", $(k).value);
+for (const k of KEYS) {
+  $(k).addEventListener("input", () => {
+    const n = R.num($(k).value);
+    $(k).setAttribute("aria-invalid", String(n === null || n < 0));
+    if (n !== null && (!isLog(k) || n > 0)) $(k + "R").value = isLog(k) ? Math.log10(n) : n;
+    valueText(k); clearPreset(); render();
+  });
+  $(k + "R").addEventListener("input", () => {
+    const x = +$(k + "R").value;
+    let v = x;
+    if (isLog(k)) { const n = Number(Math.pow(10, x).toPrecision(2)); v = n >= 1e4 || n < 1e-2 ? n.toExponential().replace("+", "") : n; }
+    $(k).value = String(v); $(k).removeAttribute("aria-invalid");
+    valueText(k); clearPreset(); render();
+  });
+}
+$("freq").addEventListener("change", () => { clearPreset(); render(); });
+$("guardOn").addEventListener("change", () => { clearPreset(); render(); });
+document.querySelectorAll("[data-preset]").forEach(b => b.addEventListener("click", () => setAll(PRESETS[b.dataset.preset], b.dataset.preset)));
+setAll(PRESETS.plain, "plain");
+})();
+</script>
+</body>
+</html>

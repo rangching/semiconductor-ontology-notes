@@ -1,0 +1,521 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<!-- GitHub Pages 無法設 HTTP 標頭，用 meta CSP。'unsafe-inline' 是因為主程式內嵌。字型用系統字型、KaTeX 自架；只有單元影片會連到 YouTube -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; media-src 'self'; frame-src 'self' https://www.youtube-nocookie.com; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>半導體本體論自學站</title>
+<meta name="description" content="半導體量測、製程與研究資料的自學單元與工作台：紀錄身分卡、放行檢查、漏電估算、缺陷密度換算。個人學習整理，非任何學校或公司的官方網站。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%231F2A2A'/%3E%3Cpath d='M14 22h36M14 32h36M14 42h36' stroke='%23F2C89A' stroke-width='5' fill='none'/%3E%3Ccircle cx='22' cy='22' r='6' fill='%23C9743A'/%3E%3Ccircle cx='38' cy='42' r='6' fill='%23C9743A'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="vendor/katex/katex.min.css" media="print" onload="this.media='all'">
+<script defer data-katex src="vendor/katex/katex.min.js"></script>
+<script defer data-katex src="vendor/katex/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="site.css">
+<style>@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" id="brand" href="#home" aria-label="首頁"></a>
+    <nav class="main" id="nav" aria-label="主選單">
+      <a href="#home" data-nav="home">單元</a>
+      <a href="#work" data-nav="work">工作台</a>
+      <a href="#glossary" data-nav="glossary">術語表</a>
+      <a href="#me" data-nav="me">我的學習</a>
+    </nav>
+  </div>
+</header>
+<main id="app" class="wrap"><noscript><p>這個網站需要 JavaScript 才能顯示內容，請在瀏覽器開啟後重新整理。</p></noscript></main>
+<div id="toast" class="wk-say" role="status" aria-live="polite"></div>
+<footer>
+  <div class="wrap" id="footerText"></div>
+</footer>
+
+<script src="rules.js"></script>
+<script src="videos.js"></script>
+<script src="labs.js"></script>
+<script src="content.js"></script>
+<script src="route_data.js"></script>
+<script src="work_data.js"></script>
+<script src="work.js"></script>
+<script>
+(() => {
+"use strict";
+const pad2 = n => String(n).padStart(2, "0");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const safeUrl = x => /^https?:\/\//i.test(String(x || "")) ? String(x) : "#";
+const R = window.RULES;
+/* ---------- 資料正規化：缺欄位給預設值，一集壞掉不讓整頁壞掉 ---------- */
+const SERIES = window.SERIES || {};
+const UNITS = Array.isArray(window.UNITS) ? window.UNITS : [];
+SERIES.title ||= "學習網頁"; SERIES.short ||= SERIES.title;
+if (!Array.isArray(SERIES.phases) || !SERIES.phases.length) SERIES.phases = [{ id: 1, name: "全部單元", desc: "" }];
+UNITS.forEach((u, i) => {
+  u.no ??= i + 1; u.id ||= "u" + pad2(u.no); u.phase ??= SERIES.phases[0].id; u.level = u.level === "full" ? "full" : "overview";
+  u.tier ||= ""; u.title ||= `單元 ${u.no}`; u.hook ||= ""; u.segWord ||= "小節"; u.next ||= ""; u.read ||= u.estDur || "";
+  for (const k of ["sections", "pre", "terms", "points", "notes", "quiz", "goals", "refs"]) if (!Array.isArray(u[k])) u[k] = [];
+  if (!u.practice || typeof u.practice !== "object") u.practice = {};
+  u.practice.intro ||= ""; if (!Array.isArray(u.practice.items)) u.practice.items = [];
+  u.quiz.forEach(q => { if (!Array.isArray(q.o)) q.o = []; q.w ||= ""; });
+  u.practice.items.forEach(it => { it.hint ||= ""; it.tol ??= 0.01; });
+});
+const full = u => u.level === "full";
+const LINKS = window.VIDEO_LINKS || {};
+const app = document.getElementById("app");
+const byId = Object.assign(Object.create(null), Object.fromEntries(UNITS.map(u => [u.id, u])));
+const fmt = s => { s = Math.floor(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return h ? `${h}:${pad2(m)}:${pad2(x)}` : `${m}:${pad2(x)}`; };
+
+/* ---------- storage ---------- */
+const KEY = SERIES.storeKey || "semiconductor-ontology-notes-v1";
+document.getElementById("brand").textContent = SERIES.short;
+const refList = arr => arr.map(r => typeof r === "string" ? `<li>${esc(r)}</li>` : `<li>${r.url ? `<a href="${esc(safeUrl(r.url))}" target="_blank" rel="noopener noreferrer">${esc(r.t || r.url)} ↗</a>` : esc(r.t || "")}</li>`).join("");
+const contactHtml = c => /^https?:\/\//i.test(c) ? `<a href="${esc(c)}" target="_blank" rel="noopener noreferrer">${esc(c)}</a>` : esc(c);
+document.getElementById("footerText").innerHTML =
+  `<p>個人學習整理，非任何學校或公司的官方網站。</p><p>${esc(SERIES.license || "© 2026 本站作者，保留一切權利")}</p>` +
+  (SERIES.contact ? `<p>問題回報：${contactHtml(String(SERIES.contact))}</p>` : "") +
+  (SERIES.disclaimer ? `<p class="disc">${esc(SERIES.disclaimer)}</p>` : "") +
+  (Array.isArray(SERIES.refs) && SERIES.refs.length ? `<details class="refs"><summary>參考文獻（${SERIES.refs.length}）</summary><ol>${refList(SERIES.refs)}</ol></details>` : "");
+const isObj = x => !!x && typeof x === "object" && !Array.isArray(x);
+const loadS = () => { // 讀不懂的舊進度先另存一份再重置，不直接蓋掉
+  let raw = null; try { raw = localStorage.getItem(KEY); } catch (e) { /* 不允許儲存 */ }
+  try { const x = JSON.parse(raw || "{}"); if (isObj(x)) return x; } catch (e) { /* 往下另存 */ }
+  try { localStorage.setItem(KEY + "-damaged", raw); } catch (e) { /* 沒有空間另存 */ }
+  return {}; };
+let S = {};
+let toastT = 0, saveWarned = false;
+const toast = (msg, bad) => { const t = document.getElementById("toast"); t.textContent = msg; t.className = "wk-say on" + (bad ? " bad" : ""); clearTimeout(toastT); toastT = setTimeout(() => t.className = "wk-say", bad ? 9000 : 3500); };
+const save = loud => { try { localStorage.setItem(KEY, JSON.stringify(S)); saveWarned = false; return true; }
+  catch (e) { if (loud || !saveWarned) { saveWarned = true; toast("這台裝置的瀏覽器不允許儲存或空間已滿，剛才的學習進度沒有存下來。", true); } return false; } };
+const DEF = () => ({ pre: [], preSaved: false, post: [], postSaved: false, prac: {}, write: "", quiz: {}, quizBest: null, known: [], done: false });
+const TABS = ["sheet", "video", "lab", "notes", "cards", "quiz"], MAXTXT = 4000;
+const cleanNotes = x => { const out = {}; if (!isObj(x)) return out;
+  UNITS.forEach(u => { if (!Object.hasOwn(x, u.id)) return; const r = x[u.id]; if (!isObj(r)) return; const d = DEF(), n = u.pre.length;
+    const txt = a => (Array.isArray(a) ? a : []).slice(0, n).map(v => typeof v === "string" ? v.slice(0, MAXTXT) : "");
+    const map = (o, max, ok) => Object.fromEntries(Object.entries(isObj(o) ? o : {}).filter(([k, v]) => /^\d{1,3}$/.test(k) && +k < max && ok(v)));
+    Object.assign(d, { pre: txt(r.pre), post: txt(r.post), preSaved: r.preSaved === true, postSaved: r.postSaved === true, done: r.done === true, write: u.write && typeof r.write === "string" ? r.write.slice(0, MAXTXT) : "",
+      prac: map(r.prac, u.practice.items.length, v => typeof v === "boolean"), quiz: map(r.quiz, u.quiz.length, v => Number.isInteger(v)),
+      quizBest: Number.isFinite(r.quizBest) ? Math.max(0, Math.min(u.quiz.length, r.quizBest)) : null, known: (Array.isArray(r.known) ? r.known : []).filter(k => Number.isInteger(k) && k >= 0 && k < u.terms.length) });
+    out[u.id] = d; });
+  const l = x._last; if (isObj(l) && Object.hasOwn(byId, l.id) && TABS.includes(l.tab)) out._last = { id: l.id, tab: l.tab };
+  return out; };
+S = cleanNotes(loadS());
+window.NOTES = { key: KEY, used: () => Object.entries(cleanNotes(S)).some(([k, v]) => k !== "_last" && JSON.stringify(v) !== JSON.stringify(DEF())), clean: cleanNotes, get: () => cleanNotes(S), set: x => { S = cleanNotes(x); return save(); } };
+const st = id => {
+  const s = S[id];
+  if (!isObj(s)) return (S[id] = DEF());
+  const d = DEF();
+  for (const k in d) {
+    const ok = k === "quizBest" ? (s[k] === null || Number.isFinite(s[k])) : typeof s[k] === typeof d[k] && Array.isArray(s[k]) === Array.isArray(d[k]);
+    if (!ok) s[k] = d[k];
+  }
+  return s;
+};
+
+/* ---------- video helpers ---------- */
+const ytId = v => { if (!v) return ""; v = String(v).trim(); if (/^[\w-]{11}$/.test(v)) return v; const m = v.match(/(?:v=|youtu\.be\/|embed\/|shorts\/|live\/)([\w-]{11})/); return m ? m[1] : ""; };
+const vid = u => { const L = LINKS[u.id] || {}; return { yt: ytId(L.youtube), mp4: (L.mp4 || "").trim(), noVoice: ytId(L.noVoice), short: ytId(L.short), dur: L.duration || u.estDur || "", times: Array.isArray(L.sections) && L.sections.length === u.sections.length && u.sections.length ? L.sections : null }; };
+const hasVideo = u => { const v = vid(u); return !!(v.yt || v.mp4); };
+const secTimes = u => vid(u).times || u.sections.map(s => s.t);
+const labsOf = u => (window.LABS || []).filter(L => L.unit === u.id);
+
+/* ---------- progress ---------- */
+function progress(u) {
+  const s = st(u.id);
+  if (!full(u)) return { parts: [s.done], pct: s.done ? 100 : 0 };
+  const parts = [s.preSaved, u.practice.items.every((_, i) => s.prac[i] === true), Object.keys(s.quiz).length === u.quiz.length, s.postSaved, s.done];
+  return { parts, pct: Math.round(parts.filter(Boolean).length / parts.length * 100) };
+}
+
+/* ---------- math ---------- */
+function math(el) {
+  if (window.renderMathInElement) renderMathInElement(el, { delimiters: [{ left: "$$", right: "$$", display: true }, { left: "$", right: "$", display: false }], throwOnError: false, ignoredClasses: ["cmp"] });
+}
+const katexDone = () => { if (window.renderMathInElement && document.body.contains(app) && cur.view !== "work") math(app); }; // 工作台使用者寫的 $ 不可當成公式
+document.querySelectorAll("script[data-katex]").forEach(sc => sc.addEventListener("load", katexDone));
+
+/* ---------- home ---------- */
+const lvBadge = u => full(u) ? "" : `<span class="badge soon">完整內容製作中</span>`;
+function unitCard(u) {
+  const p = progress(u);
+  return `<a class="sign" href="#${u.id}">
+    <span class="sign-no" aria-hidden="true">${pad2(u.no)}</span>
+    <span class="sign-main"><b class="sign-t"><span class="sr">單元 ${u.no}：</span>${esc(u.title)}</b><span class="dim">${esc(u.hook)}</span></span>
+    <span class="sign-side">${lvBadge(u)}${hasVideo(u) ? `<span class="badge live">有影片</span>` : ""}${labsOf(u).length ? `<span class="badge">互動實驗</span>` : ""}${p.pct ? `<span class="dim">進度 ${p.pct}%</span>` : u.read ? `<span class="dim">${esc(u.read)}</span>` : ""}</span>
+  </a>`;
+}
+function resumeBtn() {
+  const l = S._last, lu = l && byId[l.id];
+  if (lu) return `<a class="btn primary" href="#${lu.id}/${esc(l.tab || "sheet")}">繼續單元 ${lu.no}</a>`;
+  return UNITS.length ? `<a class="btn primary" href="#${UNITS[0].id}">從單元 1 開始</a>` : "";
+}
+const ROLES = [
+  ["碩一新生", "先建立共同語言，再照路線做。", [["#u01", window.UNITS?.[0]?.level === "full" ? `單元 1：${window.UNITS[0].title}` : "單元 1"], ["#work/route", "30／90／180 天路線"]]],
+  ["量測", "量之前先估假電流（不是元件本身的電流），量完先檢查紀錄。", [["#work/record", "紀錄身分卡與放行檢查"], ["#work/estimate", "漏電與穩定時間估算"]]],
+  ["製程", "異常批查得回去，也知道資料放在哪裡。", [["#work/anomaly", "異常批證據單"], ["#work/inventory", "資料盤點清冊"]]],
+  ["寫論文", "事前說好判定方式，偏離也留下紀錄。", [["#work/ssdit", "次臨界擺幅（SS）／缺陷密度換算"], ["#work/deviation", "偏離紀錄"]]]
+];
+function viewHome() {
+  const playlist = window.SERIES_PLAYLIST ? `<a class="btn ghost" href="${esc(safeUrl(window.SERIES_PLAYLIST))}" target="_blank" rel="noopener noreferrer">系列播放清單 ↗</a>` : "";
+  const phases = SERIES.phases.map(ph => `<div class="floor"><div class="floor-head"><h3>${esc(ph.name)}</h3><p>${esc(ph.desc || "")}</p></div><div class="floor-list">${UNITS.filter(u => u.phase === ph.id).map(unitCard).join("")}</div></div>`).join("");
+  app.innerHTML = `
+  <section class="hero">
+    <h1>${esc(SERIES.heroTitle || SERIES.title)}</h1>
+    <p class="lead">${esc(SERIES.lead || "")}</p>
+    <p class="unofficial">個人學習整理，非任何學校或公司的官方網站。</p>
+    <div class="actions">${resumeBtn()}<a class="btn" href="#work">打開工作台</a>${playlist}</div>
+    <figure class="chain" id="chain" aria-label="${esc(SERIES.heroLabel || "證據鏈示意")}">
+      <figcaption><h2>同一筆 ${esc(R.HERO.symptom)}，散在三份紀錄</h2><p class="dim">按按鈕，用共同欄位把紀錄接回同一條證據鏈。Vth 是臨界電壓。教學示意｜合成資料</p></figcaption>
+      <div class="chain-bar" role="group" aria-label="接上紀錄">${R.HERO.records.map(r => `<button type="button" class="btn toggle" aria-pressed="false" data-join="${r.id}">接上${esc(r.src)}<span class="dim">（${esc(r.key)}）</span></button>`).join("")}<button type="button" class="btn ghost" data-join="all">全部接回</button><button type="button" class="btn ghost" data-join="none">拆開</button></div>
+      <div id="chainBox"></div>
+      <p class="chain-say" id="chainSay" role="status" aria-live="polite"></p>
+    </figure>
+  </section>
+  <section class="block">
+    <div class="sec-head"><h2>你是哪一種使用者</h2></div>
+    <div class="roles">${ROLES.map(([t, d, links]) => `<div class="role"><h3>${t}</h3><p>${d}</p><ul>${links.map(([h, l]) => `<li><a href="${h}">${l}</a></li>`).join("")}</ul></div>`).join("")}</div>
+  </section>
+  <section class="block" id="units">
+    <div class="sec-head"><h2>${UNITS.length} 個單元</h2><a href="#route">看學習路線與進度</a></div>
+    <p class="dim">標「完整內容製作中」的單元目前提供目標、重點與術語。</p>
+    ${phases}
+  </section>
+  ${labSection()}
+  <section class="block">
+    <div class="sec-head"><h2>工作台</h2><span class="dim">資料只存在這台裝置的瀏覽器，不會上傳</span></div>
+    <div class="desk">${(window.WORK_DATA?.tabs || []).filter(x => x.d).map(x => `<a href="#work/${x.k}"><b>${esc(x.t)}</b><span class="dim">${esc(x.d)}</span></a>`).join("")}</div>
+    <p>想在自己的電腦練習：<a href="downloads/kit_v2.zip" download>下載 Python 練習工具包（zip）</a>。放行規則和網頁版用同一組測試案例；先讀裡面的 README。</p>
+  </section>`;
+  math(app);
+  startHero();
+}
+
+/* ---------- 首頁 SVG：三份紀錄接回一條證據鏈（文字 1:1，不隨螢幕縮小） ---------- */
+let heroOff = null;
+function startHero() {
+  heroOff?.(); heroOff = null;
+  const box = document.getElementById("chain"); if (!box) return;
+  const on = new Set();
+  const draw = () => {
+    const host = document.getElementById("chainBox"); if (!host) return;
+    const W = Math.max(280, Math.floor(host.clientWidth)), wide = W >= 640, recs = R.HERO.records;
+    const rh = 92, gap = 14, H = recs.length * (rh + gap) + 70;
+    const bx = wide ? 0 : 26, bw = wide ? Math.floor(W * .42) : W - bx - 2;
+    const sx = wide ? Math.floor(W * .66) : 10, nw = W - sx - 2;
+    let out = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(R.heroSay([...on]))}">`;
+    const t = (x, y, s, cls = "") => `<text x="${x}" y="${y}" class="${cls}">${esc(s)}</text>`;
+    // 頂端：現象
+    const headW = wide ? nw : W - bx - 2, hx = wide ? sx : bx;
+    out += `<rect x="${hx}" y="2" width="${headW}" height="44" rx="6" class="sym"/>${t(hx + 12, 30, "現象：" + R.HERO.symptom, "symt")}`;
+    const lineX = wide ? sx + 18 : sx;
+    const lastOn = recs.reduce((a, r, i) => on.has(r.id) ? i : a, -1);
+    if (lastOn >= 0) out += `<path d="M${lineX} ${wide ? 46 : 24}V${58 + lastOn * (rh + gap) + rh / 2}${wide ? "" : ""}" class="spine"/>`;
+    if (!wide && lastOn >= 0) out += `<path d="M${lineX} 24H${bx}" class="spine"/>`;
+    recs.forEach((r, i) => {
+      const y = 58 + i * (rh + gap), cy = y + rh / 2, j = on.has(r.id);
+      const x = bx + (wide && !j ? (i % 2) * 28 : 0);
+      out += `<g class="rec${j ? " on" : ""}"><rect x="${x}" y="${y}" width="${bw}" height="${rh}" rx="8"/>${t(x + 12, y + 24, r.src, "src")}${t(x + 12, y + 50, r.lines[0])}${t(x + 12, y + 74, r.lines[1])}</g>`;
+      if (j) {
+        if (wide) out += `<path d="M${x + bw} ${cy}H${sx + 36}" class="link"/><rect x="${sx + 36}" y="${cy - 22}" width="${nw - 36}" height="44" rx="6" class="node"/>${t(sx + 48, cy + 6, r.node, "nodet")}<circle cx="${lineX}" cy="${cy}" r="6" class="dot"/><path d="M${lineX} ${cy}H${sx + 36}" class="link"/>`;
+        else out += `<path d="M${bx} ${cy}H${lineX}" class="link"/><circle cx="${lineX}" cy="${cy}" r="6" class="dot"/>`;
+      } else if (wide) out += `<rect x="${sx + 36}" y="${cy - 22}" width="${nw - 36}" height="44" rx="6" class="node empty"/>${t(sx + 48, cy + 6, "缺：" + r.key, "miss")}`;
+    });
+    host.innerHTML = out + "</svg>";
+    document.getElementById("chainSay").textContent = R.heroSay([...on]);
+    box.querySelectorAll("[data-join]").forEach(b => { if (b.hasAttribute("aria-pressed")) b.setAttribute("aria-pressed", String(on.has(b.dataset.join))); });
+  };
+  box.addEventListener("click", e => {
+    const b = e.target.closest("[data-join]"); if (!b) return; const k = b.dataset.join;
+    if (k === "all") R.HERO.records.forEach(r => on.add(r.id)); else if (k === "none") on.clear(); else on.has(k) ? on.delete(k) : on.add(k);
+    draw();
+  });
+  const onR = () => draw(); addEventListener("resize", onR); heroOff = () => removeEventListener("resize", onR); draw();
+}
+
+/* ---------- unit ---------- */
+function goalsHtml(u) { return u.goals.length ? `<div class="goals"><div class="gh">完成這個單元後，你能：</div><ul>${u.goals.map(g => `<li>${esc(g)}</li>`).join("")}</ul></div>` : ""; }
+const pointsCard = u => u.points.length ? `<div class="card"><h3>重點</h3><ul class="points">${u.points.map(p => `<li>${esc(p)}</li>`).join("")}</ul></div>` : "";
+const termSym = t => t.c ? `<code>${esc(t.c)}</code>` : t.m ? `$${t.m}$` : "";
+const termsCard = (u, sub) => u.terms.length ? `<div class="card"><h3>這個單元的 ${u.terms.length} 個詞</h3><p class="sub">${sub}</p><div class="terms">${u.terms.map(t => `<div class="term"><div class="zh">${esc(t.zh)}</div><div class="en">${esc(t.en)}</div><div class="m">${termSym(t)}</div><div class="d">${esc(t.d)}</div></div>`).join("")}</div></div>` : "";
+const tabOverview = u => `${pointsCard(u)}${termsCard(u, "全系列的詞可在術語表查。")}<div class="card locked"><h3>完整內容製作中</h3><p class="sub">筆記、練習與測驗完成後會放在這裡。可以先用工作台，或看其他單元。</p></div>`;
+function viewUnit(u, tab) {
+  const s = st(u.id), p = progress(u);
+  const idx = UNITS.indexOf(u), prev = UNITS[idx - 1], next = UNITS[idx + 1];
+  const extra = [...(hasVideo(u) ? [["video", "影片"]] : []), ...(labsOf(u).length ? [["lab", "互動"]] : [])];
+  const tabs = full(u) ? [["sheet", "學習單"], ["notes", "筆記"], ...extra, ["cards", "背誦卡"], ["quiz", "測驗"]] : [["sheet", "概覽"], ...extra];
+  if (!tabs.some(x => x[0] === tab)) tab = "sheet";
+  const body = { sheet: full(u) ? tabSheet : tabOverview, video: tabVideo, lab: tabLab, notes: tabNotes, cards: tabCards, quiz: tabQuiz }[tab](u, s);
+  app.innerHTML = `
+  <div class="crumb"><a href="#home">單元</a> / 單元 ${u.no}${u.tier ? ` · ${esc(u.tier)}` : ""}</div>
+  <div class="uhead">
+    <div><h1>${esc(u.title)}</h1>${lvBadge(u)}<p class="hook">${esc(u.hook)}</p>${goalsHtml(u)}</div>
+    <div class="prog">${full(u) ? `學習進度 ${p.pct}%<div class="pbar"><i style="width:${p.pct}%"></i></div>` : s.done ? `<span class="ok">已讀過</span>` : ""}</div>
+  </div>
+  ${u.formula ? `<div class="fbox">$$${u.formula}$$</div>` : ""}
+  ${u.disclaimer ? `<div class="safety" role="note">${esc(u.disclaimer)}</div>` : ""}
+  ${tabs.length > 1 ? `<nav class="tabs" aria-label="單元分頁">${tabs.map(([k, l]) => `<a href="#${u.id}/${k}" class="${k === tab ? "on" : ""}"${k === tab ? ' aria-current="page"' : ""}>${l}</a>`).join("")}</nav>` : ""}
+  <div class="panel" tabindex="-1">${body}</div>
+  ${u.refs.length ? `<details class="refs card"><summary>本單元參考資料（${u.refs.length}）</summary><ol>${refList(u.refs)}</ol></details>` : ""}
+  <div class="ufoot">
+    <div>${prev ? `<a class="btn ghost" href="#${prev.id}">← 單元 ${prev.no}</a>` : ""}</div>
+    <button type="button" class="btn ${s.done ? "" : "primary"}" data-act="done">${s.done ? "✓ 已完成（點一下取消）" : full(u) ? "標成已完成" : "標成已讀"}</button>
+    <div>${next ? `<a class="btn ghost" href="#${next.id}">單元 ${next.no} →</a>` : `<a class="btn ghost" href="#home">回首頁</a>`}</div>
+  </div>`;
+  math(app);
+}
+const writeCard = (u, s) => { const w = u.write; return !w ? "" : `<div class="card"><h3>寫一次：不用算，自己評</h3><p class="sub">寫學習心得就好，不要寫公司機密、未發表數據或個人資料。</p>
+  <p id="wq">${w.q}</p><textarea data-write="1" maxlength="${MAXTXT}" aria-labelledby="wq">${esc(s.write)}</textarea>
+  <details class="selfck"><summary>寫好了，對照自評清單</summary><ul>${w.check.map(c => `<li>${c}</li>`).join("")}</ul><p><b>參考寫法：</b>${w.ex}</p></details></div>`; };
+function tabSheet(u, s) {
+  const src = hasVideo(u) ? "看完影片" : "讀完筆記";
+  const pre = u.pre.map((q, i) => `<li>${q.q}${s.preSaved ? `<div class="cmp"><div><b>前測</b>${esc(s.pre[i] || "（空白）")}</div></div>` : `<textarea data-pre="${i}" maxlength="${MAXTXT}" aria-label="前測第 ${i + 1} 題" placeholder="先寫下現在的想法，不查資料">${esc(s.pre[i] || "")}</textarea>`}</li>`).join("");
+  const prac = u.practice.items.map((it, i) => {
+    const r = s.prac[i];
+    return `<div class="prac" data-pi="${i}"><div>${i + 1}. ${it.q}</div>
+      <div class="row"><input type="text" inputmode="decimal" autocomplete="off" aria-label="第 ${i + 1} 題答案" data-pin="${i}" value="${r === true ? esc(it.a) : ""}"><button type="button" class="btn small" data-act="check" data-i="${i}">檢查</button>
+      <span class="fb ${r === true ? "ok" : r === false ? "no" : ""}" data-fb="${i}" role="status" aria-live="polite">${r === true ? "✓ 正確" : r === false ? "✗ 再想想" : ""}</span>
+      <button type="button" class="btn small ghost" data-act="hint" data-i="${i}">提示</button></div>
+      <div class="hint" data-hint="${i}" hidden>${it.hint}</div>
+      ${it.explain ? `<div class="why ex" data-ex="${i}" ${r === undefined ? "hidden" : ""}><b>解說：</b>${it.explain}</div>` : ""}</div>`;
+  }).join("");
+  let post;
+  if (!s.preSaved) post = `<div class="card locked"><h3>後測：${src}再答一次</h3><p class="sub">先完成前測，後測才會打開。</p></div>`;
+  else if (!s.postSaved) post = `<div class="card"><h3>後測：${src}再答一次</h3><p class="sub">同樣三題。存下後會出現前後對照與參考答案。</p>
+      <ol class="qs">${u.pre.map((q, i) => `<li>${q.q}<textarea data-post="${i}" maxlength="${MAXTXT}" aria-label="後測第 ${i + 1} 題">${esc(s.post[i] || "")}</textarea></li>`).join("")}</ol>
+      <button type="button" class="btn primary" data-act="savePost">存下後測</button></div>`;
+  else post = `<div class="card"><h3>後測與參考答案</h3><ol class="qs">${u.pre.map((q, i) => `<li>${q.q}<div class="cmp"><div><b>前測</b>${esc(s.pre[i] || "（空白）")}</div><div><b>後測</b>${esc(s.post[i] || "（空白）")}</div></div><div class="ans"><span class="lbl">參考答案</span>${q.a}</div></li>`).join("")}</ol>
+      <button type="button" class="btn small ghost" data-act="redoPost">重寫後測</button></div>`;
+  return `<div class="card"><h3>前測：先答三題</h3><p class="sub">先寫答案，不查資料。${src}再答同樣三題。只寫學習心得，不要寫公司機密、未發表數據或個人資料。</p>
+    <ol class="qs">${pre}</ol>
+    ${s.preSaved ? `<div class="row"><span class="ok">✓ 前測已存下</span><a class="btn primary" href="#${u.id}/notes">下一步：讀筆記</a><button type="button" class="btn small ghost" data-act="redoPre">重寫前測</button></div>` : `<button type="button" class="btn primary" data-act="savePre">存下前測</button>`}
+  </div>
+  ${pointsCard(u)}${termsCard(u, "已做成背誦卡；全系列的詞可在術語表查。")}
+  <div class="card" id="practice"><h3>練習：讀完筆記再做</h3><p class="sub">${u.practice.intro}</p>${prac}</div>
+  ${writeCard(u, s)}${post}`;
+}
+function tabVideo(u) {
+  const v = vid(u), times = secTimes(u), N = u.sections.length;
+  const player = v.yt ? `<iframe id="ytFrame" src="https://www.youtube-nocookie.com/embed/${v.yt}?rel=0&playsinline=1" title="單元 ${u.no} ${esc(u.title)}" referrerpolicy="strict-origin-when-cross-origin" loading="lazy" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`
+    : `<video id="mp4" controls preload="metadata" src="${esc(v.mp4)}"></video>`;
+  const list = u.sections.map((sec, i) => `<li><button type="button" data-act="seek" data-t="${+times[i] || 0}"><span class="ts">${fmt(times[i] || 0)}</span><span><span class="sl">${u.segWord} ${i + 1}／${N}</span>${esc(sec.title)}</span></button></li>`).join("");
+  const links = [v.yt ? `<a class="btn small" href="https://www.youtube.com/watch?v=${v.yt}" target="_blank" rel="noopener noreferrer">在 YouTube 開啟 ↗</a>` : "", v.noVoice ? `<a class="btn small ghost" href="https://www.youtube.com/watch?v=${v.noVoice}" target="_blank" rel="noopener noreferrer">無旁白版 ↗</a>` : ""].join("");
+  return `<div class="vgrid"><div><div class="player">${player}</div>${links ? `<div class="row">${links}</div>` : ""}</div>
+    ${N ? `<div class="card"><h3>${u.segWord}時間軸</h3><p class="sub">${v.dur ? `片長 ${esc(v.dur)} · ` : ""}共 ${N} 個${u.segWord}</p><ul class="seclist">${list}</ul></div>` : ""}</div>`;
+}
+function tabLab(u) {
+  return labsOf(u).map(L => `<div class="lab"><div class="lab-head"><h3>${esc(L.title)}</h3><a class="btn small" href="${esc(L.file)}" target="_blank" rel="noopener">全螢幕開啟 ↗</a></div>
+    ${L.desc ? `<p class="dim">${esc(L.desc)}</p>` : ""}
+    <div class="lab-stage">${L.poster ? `<img src="${esc(L.poster)}" alt="" loading="lazy">` : ""}<button type="button" class="btn primary" data-lab="${esc(L.file)}" data-title="${esc(L.title)}">在這裡開始操作</button></div>
+    ${Array.isArray(L.tips) && L.tips.length ? `<ul class="lab-tips">${L.tips.map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}</div>`).join("") || `<p class="dim">這個單元還沒有互動實驗。</p>`;
+}
+function labSection() {
+  const labs = (window.LABS || []).filter(L => byId[L.unit]);
+  if (!labs.length) return "";
+  return `<section class="block"><div class="sec-head"><h2>互動實驗室</h2><span class="dim">親手改資料，結果由固定規則即時判定</span></div>
+    <div class="labs">${labs.map(L => `<a class="labcard" href="#${L.unit}/lab">${L.poster ? `<img src="${esc(L.poster)}" alt="" loading="lazy">` : ""}<div><span class="k">單元 ${byId[L.unit].no} · 互動</span><h3>${esc(L.title)}</h3>${L.desc ? `<p>${esc(L.desc)}</p>` : ""}</div></a>`).join("")}</div></section>`;
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("button[data-lab]"); if (!b) return;
+  if (matchMedia("(max-width: 760px)").matches) { window.open(b.dataset.lab, "_blank", "noopener"); return; }  // 手機：內嵌太擠，開全螢幕
+  const f = document.createElement("iframe");
+  f.title = b.dataset.title || "互動實驗"; f.allow = "fullscreen";
+  f.sandbox = "allow-scripts"; f.src = b.dataset.lab;
+  b.parentElement.replaceChildren(f); f.focus();
+});
+function tabNotes(u) {
+  return `<div class="notes">${u.notes.map(n => `<div class="card"><h3>${esc(n.h)}</h3><div class="scroll">${n.b}</div></div>`).join("")}
+    <p><a class="btn primary" href="#${u.id}/practice">下一步：回學習單做練習與後測</a></p>
+    ${u.next ? `<div class="next"><span>下一步</span><span>${esc(u.next)}</span></div>` : ""}</div>`;
+}
+let fc = { id: null, i: 0, flipped: false };
+const flipLabel = t => esc(fc.flipped ? `${t.zh}：${t.d}` : `${t.zh}，${t.en}，按 Enter 看解釋`);
+function tabCards(u, s) {
+  if (fc.id !== u.id) fc = { id: u.id, i: 0, flipped: false };
+  const t = u.terms[fc.i], known = s.known.includes(fc.i);
+  if (!t) return `<p class="dim">這個單元還沒有背誦卡。</p>`;
+  return `<p class="dim center">點卡片翻面 · 已記住 ${s.known.length}／${u.terms.length}</p>
+  <div class="flip ${fc.flipped ? "on" : ""}" data-act="flip" role="button" tabindex="0" aria-label="${flipLabel(t)}"><div class="inner" aria-hidden="true">
+      <div class="face front"><span class="corner">${fc.i + 1}／${u.terms.length}${known ? " · 記住了" : ""}</span><div class="big">${esc(t.zh)}</div><div class="en">${esc(t.en)}</div></div>
+      <div class="face back"><span class="corner">${esc(t.zh)}</span>${(t.c || t.m) ? `<div class="m">${termSym(t)}</div>` : ""}<div class="d">${esc(t.d)}</div></div></div></div>
+  <div class="fcbar"><button type="button" class="btn" data-act="fcPrev">← 上一張</button><button type="button" class="btn" data-act="fcNo">還不熟</button><button type="button" class="btn primary" data-act="fcYes">記住了</button><button type="button" class="btn" data-act="fcNext">下一張 →</button></div>`;
+}
+function quizOrder(no, i, n) { // 同一題每次順序一樣
+  let x = (no * 7919 + i * 104729 + 17) >>> 0;
+  const r = () => (x = (Math.imul(x ^ (x >>> 15), 2246822519) + 0x9E3779B9) >>> 0) / 4294967296, a = [...Array(n).keys()];
+  for (let k = n - 1; k > 0; k--) { const m = Math.floor(r() * (k + 1)); [a[k], a[m]] = [a[m], a[k]]; }
+  return a;
+}
+function tabQuiz(u, s) {
+  const answered = Object.keys(s.quiz).length, correct = u.quiz.filter((q, i) => s.quiz[i] === q.a).length;
+  const items = u.quiz.map((q, i) => {
+    const a = s.quiz[i], done = a !== undefined, ord = quizOrder(u.no, i, q.o.length);
+    return `<div class="qitem" data-qi="${i}"><div class="qq">${i + 1}. ${q.q}</div><div class="opts">${ord.map((j, k) => `<button type="button" class="opt ${done ? (j === q.a ? "right" : j === a ? "wrong" : "") : ""}" ${done ? "disabled" : ""} data-act="ans" data-q="${i}" data-o="${j}">${String.fromCharCode(65 + k)}. ${q.o[j]}</button>`).join("")}</div>${done ? `<div class="why" tabindex="-1" role="status">${a === q.a ? "✓ 答對了。" : "✗ 正確答案是 " + String.fromCharCode(65 + ord.indexOf(q.a)) + "。"}${q.w}</div>` : ""}</div>`;
+  }).join("");
+  const summary = answered === u.quiz.length ? `<div class="row between"><div><div class="score">${correct}／${u.quiz.length}</div><span class="dim">最佳紀錄 ${s.quizBest ?? correct}／${u.quiz.length}</span></div><button type="button" class="btn" data-act="quizReset">重做一次</button></div>` : `<span class="dim">已作答 ${answered}／${u.quiz.length}</span>`;
+  return `<div class="card">${summary}</div><div class="card">${items}</div>`;
+}
+
+/* ---------- 其他頁 ---------- */
+function viewRoute() {
+  const phases = SERIES.phases.map(ph => `<div class="rphase"><div class="floor-head"><h3>${esc(ph.name)}</h3><p>${esc(ph.desc || "")}</p></div>
+      <ol class="rlist">${UNITS.filter(u => u.phase === ph.id).map(u => { const p = progress(u); return `<li class="rrow"><span class="rdot">${pad2(u.no)}</span>
+        <div><a href="#${u.id}"><b>${esc(u.title)}</b></a><div class="dim">${esc(u.hook)}</div></div>
+        <div class="rside">${lvBadge(u)}<span class="dim">${p.pct ? `進度 ${p.pct}%` : ""}</span></div></li>`; }).join("")}</ol></div>`).join("");
+  app.innerHTML = `<div class="crumb"><a href="#home">首頁</a> / 學習路線</div><div class="sec-head"><h1>學習路線</h1></div>
+  <p>這裡是單元的順序。研究生的 30／90／180 天任務與自檢表在 <a href="#work/route">工作台的路線分頁</a>。</p>${phases}`;
+}
+function viewGlossary() {
+  const map = new Map();
+  UNITS.forEach(u => u.terms.forEach(t => { const k = String(t.en || t.zh).toLowerCase(); if (!map.has(k)) map.set(k, { ...t, eps: [] }); map.get(k).eps.push(u); }));
+  const rows = [...map.values()];
+  app.innerHTML = `<div class="crumb"><a href="#home">首頁</a> / 術語表</div><div class="sec-head"><h1>術語表</h1><span class="dim">共 ${rows.length} 個詞</span></div>
+  <label class="sr" for="gq">搜尋術語</label><input class="search" id="gq" type="search" placeholder="搜尋中文、英文或描述" autocomplete="off">
+  <table class="gl"><thead><tr><th>中文</th><th>English</th><th>意思</th><th>出現</th></tr></thead>
+  <tbody>${rows.map(t => `<tr data-s="${esc((t.zh + " " + t.en + " " + t.d + " " + (t.c || "")).normalize("NFKC").toLowerCase())}"><td data-l="中文"><b>${esc(t.zh)}</b></td><td data-l="English">${esc(t.en)} <span class="m">${termSym(t)}</span></td><td data-l="意思">${esc(t.d)}</td><td data-l="出現" class="ep">${t.eps.map(u => `<a href="#${u.id}">單元 ${u.no}</a>`).join("")}</td></tr>`).join("")}</tbody></table><p id="gEmpty" class="dim" role="status" hidden>找不到這個詞，換個說法試試。</p>`;
+  math(app);
+  const inp = document.getElementById("gq");
+  const filt = () => { const q = inp.value.normalize("NFKC").trim().toLowerCase().split(/\s+/); app.querySelectorAll("tbody tr").forEach(tr => tr.hidden = !q.every(w => tr.dataset.s.includes(w))); document.getElementById("gEmpty").hidden = !!app.querySelector("tbody tr:not([hidden])"); };
+  inp.addEventListener("input", filt); filt();
+}
+function viewMe() {
+  const fu = UNITS.filter(full), done = UNITS.filter(u => st(u.id).done).length;
+  const quizN = fu.filter(u => Object.keys(st(u.id).quiz).length === u.quiz.length).length;
+  const cardsK = fu.reduce((a, u) => a + st(u.id).known.length, 0), cardsT = fu.reduce((a, u) => a + u.terms.length, 0);
+  const ck = b => b ? `<span class="ok">✓</span>` : `<span class="dim">—</span>`;
+  app.innerHTML = `<div class="crumb"><a href="#home">首頁</a> / 我的學習</div><div class="sec-head"><h1>我的學習</h1></div>
+  <div class="stats"><div class="stat"><div class="v">${done}／${UNITS.length}</div><div class="l">已完成單元</div></div><div class="stat"><div class="v">${fu.length}／${UNITS.length}</div><div class="l">完整內容單元</div></div><div class="stat"><div class="v">${quizN}／${fu.length}</div><div class="l">測驗做完</div></div><div class="stat"><div class="v">${cardsK}／${cardsT}</div><div class="l">背誦卡記住</div></div></div>
+  <table class="gl"><thead><tr><th>單元</th><th>前測</th><th>練習</th><th>測驗</th><th>後測</th><th>完成</th></tr></thead><tbody>
+  ${UNITS.map(u => { const s = st(u.id), p = progress(u), f = full(u); const qz = f && Object.keys(s.quiz).length === u.quiz.length ? `${u.quiz.filter((q, i) => s.quiz[i] === q.a).length}／${u.quiz.length}` : "—";
+    return `<tr><td data-l="單元"><a href="#${u.id}">單元 ${u.no}　${esc(u.title)}</a></td><td data-l="前測">${f ? ck(p.parts[0]) : "概覽"}</td><td data-l="練習">${f ? ck(p.parts[1]) : "概覽"}</td><td data-l="測驗">${qz}</td><td data-l="後測">${f ? ck(p.parts[3]) : "概覽"}</td><td data-l="完成">${ck(s.done)}</td></tr>`; }).join("")}
+  </tbody></table>
+  <p class="dim">進度只存在這台裝置的瀏覽器裡。請到 <a href="#work/data">備份與還原</a> 匯出一份。</p>
+  <button type="button" class="btn" data-act="resetAll">清除全部進度</button>`;
+}
+
+/* ---------- player ---------- */
+function seek(u, t) {
+  const v = vid(u);
+  if (v.yt) document.getElementById("ytFrame").src = `https://www.youtube-nocookie.com/embed/${v.yt}?rel=0&playsinline=1&autoplay=1&start=${Math.floor(t)}`;
+  else if (v.mp4) { const el = document.getElementById("mp4"); el.currentTime = t; el.play().catch(() => {}); }
+  document.querySelector(".player").scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+/* ---------- router ---------- */
+let navNo = 0; const navY = new Map();
+addEventListener("scroll", () => { if (history.state?.n === navNo) navY.set(navNo, scrollY); }, { passive: true });
+const jump = y => window.scrollTo({ top: y, behavior: "instant" });
+let cur = { view: "", unit: null, tab: "" };
+function route() {
+  const seen = history.state?.n, backY = navY.get(seen);
+  if (seen) navNo = seen; else { navNo = Math.max(navNo + 1, Date.now()); history.replaceState({ n: navNo }, ""); }
+  show(); if (backY !== undefined) jump(backY);
+}
+function show() {
+  const [a, b] = (location.hash.replace(/^#/, "") || "home").split("/");
+  heroOff?.(); heroOff = null;
+  document.querySelectorAll("#nav a").forEach(n => { const on = n.dataset.nav === (byId[a] ? "home" : a); n.classList.toggle("on", on); if (on) n.setAttribute("aria-current", "page"); else n.removeAttribute("aria-current"); });
+  const firstLoad = !cur.view;
+  if (byId[a]) {
+    const tab = TABS.includes(b) ? b : "sheet", toPrac = b === "practice", same = cur.unit === a;
+    S._last = { id: a, tab }; save();
+    cur = { view: "unit", unit: a, tab };
+    viewUnit(byId[a], tab);
+    document.title = `單元 ${byId[a].no} ${byId[a].title}｜${SERIES.short}`;
+    if (!same) jump(0);
+    const t = toPrac ? app.querySelector("#practice") : same ? app.querySelector(".tabs") : null;
+    if (t) { const y = t.getBoundingClientRect().top + scrollY - document.querySelector("header.top").offsetHeight - 8; if (toPrac || y < scrollY || (!firstLoad && matchMedia("(max-width: 760px)").matches)) jump(y); }
+    if (!firstLoad) focusAfter(toPrac ? "#practice" : same ? ".panel" : "h1");
+    return;
+  }
+  cur = { view: "home" };
+  if (a === "work" && window.WORK) { cur = { view: "work" }; window.WORK.view(app, b || ""); document.title = `工作台｜${SERIES.short}`; }
+  else if (a === "route") { cur = { view: a }; viewRoute(); document.title = `學習路線｜${SERIES.short}`; }
+  else if (a === "glossary") { cur = { view: a }; viewGlossary(); document.title = `術語表｜${SERIES.short}`; }
+  else if (a === "me") { cur = { view: a }; viewMe(); document.title = `我的學習｜${SERIES.short}`; }
+  else { viewHome(); document.title = SERIES.short; if (a !== "home") toast("找不到這一頁，已顯示首頁。", true); }
+  jump(0); if (!firstLoad) focusAfter("h1");
+}
+function focusAfter(sel) {
+  const t = app.querySelector(sel) || app;
+  if (!t.hasAttribute("tabindex") && !/^(A|BUTTON|INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) t.setAttribute("tabindex", "-1");
+  t.focus({ preventScroll: true });
+}
+const rerender = sel => { const y = scrollY; viewUnit(byId[cur.unit], cur.tab); jump(y); if (sel) focusAfter(sel); };
+
+/* ---------- actions ---------- */
+const notSaved = what => toast(`${what}沒有存下來：瀏覽器不允許儲存或空間已滿。請先複製你的答案。`, true);
+app.addEventListener("click", e => {
+  const el = e.target.closest("[data-act]"); if (!el) return;
+  const act = el.dataset.act, u = byId[cur.unit], s = u ? st(u.id) : null;
+  switch (act) {
+    case "savePre":
+      s.pre = u.pre.map((_, i) => (s.pre[i] || "").trim());
+      if (s.pre.every(x => !x) && !confirm("三題都是空白，確定要存下前測嗎？")) return;
+      s.preSaved = true; if (!save()) { s.preSaved = false; notSaved("前測"); return; }
+      rerender(".panel"); break;
+    case "redoPre": s.preSaved = false; save(true); rerender("[data-pre]"); break;
+    case "savePost":
+      s.post = u.pre.map((_, i) => (s.post[i] || "").trim());
+      s.postSaved = true; if (!save()) { s.postSaved = false; notSaved("後測"); return; }
+      rerender(".panel"); break;
+    case "redoPost": s.postSaved = false; save(true); rerender("[data-post]"); break;
+    case "check": {
+      const i = +el.dataset.i, it = u.practice.items[i];
+      const v = R.num((app.querySelector(`[data-pin="${i}"]`).value || ""));
+      const fb = app.querySelector(`[data-fb="${i}"]`);
+      if (v === null) { fb.className = "fb no"; fb.textContent = "請輸入數字"; return; }
+      const ok = Math.abs(v - it.a) <= it.tol;
+      s.prac[i] = ok; save(true);
+      fb.className = "fb " + (ok ? "ok" : "no"); fb.textContent = ok ? "✓ 正確" : "✗ 再想想，看下面的解說";
+      const ex = app.querySelector(`[data-ex="${i}"]`); if (ex) { ex.hidden = false; math(ex); }
+      break;
+    }
+    case "hint": { const h = app.querySelector(`[data-hint="${el.dataset.i}"]`); h.hidden = !h.hidden; break; }
+    case "done": s.done = !s.done; save(true); rerender('[data-act="done"]'); break;
+    case "seek": seek(u, +el.dataset.t); break;
+    case "flip": fc.flipped = !fc.flipped; el.classList.toggle("on", fc.flipped); { const t = u.terms[fc.i]; el.setAttribute("aria-label", fc.flipped ? `${t.zh}：${t.d}` : `${t.zh}，${t.en}，按 Enter 看解釋`); } break;
+    case "fcPrev": case "fcNext": case "fcYes": case "fcNo": {
+      if (act === "fcYes" && !s.known.includes(fc.i)) s.known.push(fc.i);
+      if (act === "fcNo") s.known = s.known.filter(k => k !== fc.i);
+      save(true); fc.i = (fc.i + (act === "fcPrev" ? u.terms.length - 1 : 1)) % u.terms.length; fc.flipped = false; rerender(`[data-act="${act}"]`); break;
+    }
+    case "ans": {
+      s.quiz[+el.dataset.q] = +el.dataset.o;
+      if (Object.keys(s.quiz).length === u.quiz.length) s.quizBest = Math.max(s.quizBest ?? 0, u.quiz.filter((q, i) => s.quiz[i] === q.a).length);
+      save(true); rerender(`.qitem[data-qi="${+el.dataset.q}"] .why`); break;
+    }
+    case "quizReset": s.quiz = {}; save(true); rerender(".opt"); break;
+    case "resetAll": if (confirm(`確定要清除全部 ${UNITS.length} 個單元的學習進度嗎？這個動作無法復原。`)) { S = {}; save(true); viewMe(); focusAfter("h1"); } break;
+  }
+});
+app.addEventListener("keydown", e => {
+  if (e.key === "Enter" && e.target.matches("[data-pin]")) app.querySelector(`[data-act="check"][data-i="${e.target.dataset.pin}"]`).click();
+  if ((e.key === "Enter" || e.key === " ") && e.target.matches(".flip")) { e.preventDefault(); e.target.click(); }
+});
+const piiState = new WeakMap();
+app.addEventListener("input", e => { // 草稿即時保存；看起來像個資的號碼先遮掉再存（和工作台同一套規則）
+  const u = byId[cur.unit], el = e.target, D = el.dataset, k = D.pre !== undefined ? "pre" : D.post !== undefined ? "post" : D.write !== undefined ? "write" : ""; if (!u || !k) return;
+  const tr = R.piiTrack(piiState.get(el) || { v: "", r: [] }, el.value), hit = R.piiHit(el.value); piiState.set(el, tr);
+  const txt = tr.r.length ? R.piiApply(el.value, tr.r) : el.value; if (k === "write") st(u.id).write = txt; else st(u.id)[k][+D[k]] = txt;
+  if (tr.r.length) el.setAttribute("aria-invalid", "true"); else el.removeAttribute("aria-invalid");
+  const sc = R.secretHit(el.value);
+  if (save() && (hit || sc)) toast(hit ? `看起來像${hit}，存檔時已遮掉這一段。請把畫面上的號碼也刪掉。` : `看到「${sc}」字樣。不要在這裡寫公司機密或未發表數據。`, true);
+  else if (el.value.length >= MAXTXT) toast(`這一格最多 ${MAXTXT} 字，已經到上限。`, true);
+});
+let staleUnit = false;
+window.addEventListener("storage", e => {
+  if (e.key !== KEY && e.key !== null) return;
+  const el = document.activeElement, u = byId[cur.unit], k = u && el && app.contains(el) ? (el.dataset.pre !== undefined ? "pre" : el.dataset.post !== undefined ? "post" : el.dataset.write !== undefined ? "write" : "") : "";
+  const keep = !k ? null : k === "write" ? st(u.id).write : st(u.id)[k][+el.dataset[k]];
+  S = cleanNotes(loadS());
+  if (k) { if (keep != null) { if (k === "write") st(u.id).write = keep; else st(u.id)[k][+el.dataset[k]] = keep; } staleUnit = true; } else if (u && cur.view === "unit") rerender(); else if (cur.view === "me") viewMe();
+});
+app.addEventListener("focusout", () => setTimeout(() => { if (staleUnit && cur.view === "unit" && !document.activeElement?.matches("[data-pre],[data-post],[data-write]")) { staleUnit = false; rerender(); } }, 0));
+window.addEventListener("hashchange", route);
+route();
+window.addEventListener("load", katexDone);
+})();
+</script>
+</body>
+</html>
