@@ -238,7 +238,7 @@ function goalsHtml(u) { return u.goals.length ? `<div class="goals"><div class="
 const pointsCard = u => u.points.length ? `<div class="card"><h3>重點</h3><ul class="points">${u.points.map(p => `<li>${esc(p)}</li>`).join("")}</ul></div>` : "";
 const termSym = t => t.c ? `<code>${esc(t.c)}</code>` : t.m ? `$${t.m}$` : "";
 const termsCard = (u, sub) => u.terms.length ? `<div class="card"><h3>這個單元的 ${u.terms.length} 個詞</h3><p class="sub">${sub}</p><div class="terms">${u.terms.map(t => `<div class="term"><div class="zh">${esc(t.zh)}</div><div class="en">${esc(t.en)}</div><div class="m">${termSym(t)}</div><div class="d">${esc(t.d)}</div></div>`).join("")}</div></div>` : "";
-const tabOverview = u => `${pointsCard(u)}${termsCard(u, "全系列的詞可在術語表查。")}<div class="card locked"><h3>完整內容製作中</h3><p class="sub">筆記、練習與測驗完成後會放在這裡。可以先用工作台，或看其他單元。</p></div>`;
+const tabOverview = u => `${hasVideo(u) ? `<div class="row"><a class="btn primary" href="#${u.id}/video">先看影片${vid(u).dur ? `（${esc(vid(u).dur)}）` : ""}</a></div>` : ""}${pointsCard(u)}${termsCard(u, "全系列的詞可在術語表查。")}<div class="card locked"><h3>完整內容製作中</h3><p class="sub">筆記、練習與測驗完成後會放在這裡。可以先用工作台，或看其他單元。</p></div>`;
 function viewUnit(u, tab) {
   const s = st(u.id), p = progress(u);
   const idx = UNITS.indexOf(u), prev = UNITS[idx - 1], next = UNITS[idx + 1];
