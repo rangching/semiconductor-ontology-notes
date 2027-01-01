@@ -60,7 +60,7 @@ input[type=range]{width:100%;min-height:44px;accent-color:var(--accent);margin:0
     <h1>假電流拆解台</h1>
     <p class="goal">目標：螢幕上的電流，有多少真的是元件的？把假電流一項一項拆開看。</p>
     <ol class="tasks">
-      <li>勾選 Guard：「絕緣漏電」掉了幾倍？</li>
+      <li>勾選 Guard：「絕緣漏電」掉了幾倍？（預設偏移 1 mV 是假設值；改成規格上限 4 mV 再算一次）</li>
       <li>把掃描速率 dV/dt 調大 10 倍：哪一項跟著變大？</li>
       <li>按「趕時間」：沒等穩、積分太短，讀值出了什麼事？</li>
     </ol>
@@ -114,7 +114,7 @@ input[type=range]{width:100%;min-height:44px;accent-color:var(--accent);margin:0
         <div class="f"><label for="V">偏壓 V（V）</label><div class="pair"><input type="range" id="VR" min="0" max="200" step="1" aria-label="偏壓滑桿"><input type="text" inputmode="decimal" id="V"></div></div>
         <div class="f"><label for="Riso">絕緣電阻 R_iso（Ω）</label><div class="pair"><input type="range" id="RisoR" min="8" max="15" step="0.1" data-log aria-label="絕緣電阻滑桿（對數）"><input type="text" id="Riso"></div></div>
         <label class="toggle-row"><input type="checkbox" id="guardOn">開啟 Guard（讓絕緣兩端幾乎同電位）</label>
-        <div class="f"><label for="dVos">Guard 失調電壓 ΔVos（mV）</label><div class="pair"><input type="range" id="dVosR" min="0" max="5" step="0.1" aria-label="Guard 失調電壓滑桿"><input type="text" inputmode="decimal" id="dVos"></div><span class="hint">預設 1 mV 是假設值；單元 11 用規格上限 4 mV。</span></div>
+        <div class="f"><label for="dVos">Guard 偏移電壓 ΔVos（mV）</label><div class="pair"><input type="range" id="dVosR" min="0" max="5" step="0.1" aria-label="Guard 偏移電壓滑桿"><input type="text" inputmode="decimal" id="dVos"></div><span class="hint">預設 1 mV 是假設值；單元 11 用規格上限 4 mV。</span></div>
       </fieldset>
       <fieldset><legend>掃描</legend>
         <div class="f"><label for="Cc">耦合電容 Cc（pF）</label><div class="pair"><input type="range" id="CcR" min="-3" max="2" step="0.1" data-log aria-label="耦合電容滑桿（對數）"><input type="text" id="Cc"></div></div>
@@ -134,11 +134,11 @@ input[type=range]{width:100%;min-height:44px;accent-color:var(--accent);margin:0
   <div class="model"><b>這個模型做了哪些簡化</b>
     <ul>
       <li>合計讀值＝（真實電流＋絕緣漏電）×（1－RC 殘量）＋位移電流。</li>
-      <li>RC 殘量：把整條量測迴路當成單一 RC，剛加偏壓後，直流部分只爬到最終值的（1－殘量）倍。實際常有多個時間常數和介電吸收，要更久。</li>
+      <li>RC 殘量：把整條量測迴路當成單一 RC，剛加偏壓後，直流部分只爬到最終值的（1－殘量）倍。實際常有多個時間常數和介電吸收，要更久。實機剛加電壓時，也常先衝出一股電流再慢慢退，本模型沒有算這一段，所以只看得到讀值偏少。</li>
       <li>位移電流當成掃描中一直存在的固定值，畫成正的。實際正負號依量測端點和掃描方向而定；停下來等的階梯掃描，這一項會衰減掉。</li>
       <li>市電項＝干擾振幅 × 積分窗殘量。正負看相位，所以不加進合計，只用 ± 表示。</li>
       <li>沒有算雜訊、電荷捕捉、接觸問題。</li>
-      <li>Guard 開啟後的漏電只用失調電壓估。各機型不同，查自己機型的規格，再用開路底噪實測。</li>
+      <li>Guard 開啟後的漏電只用偏移電壓估。各機型不同，查自己機型的規格，再用開路時的讀值實測。</li>
     </ul>
   </div>
   <p class="foot">教學示意｜合成資料。估算結果不代表量得到或量得準；實際量測以所屬單位環安規定與負責人核可為準。</p>

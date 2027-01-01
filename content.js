@@ -1670,7 +1670,40 @@ window.UNITS = [
     "tags": "",
     "status": "planned",
     "segWord": "小節",
-    "sections": [],
+    "sections": [
+      {
+        "t": 0,
+        "title": "螢幕上寫 10 pA，是誰的電流？"
+      },
+      {
+        "t": 85,
+        "title": "絕緣這麼好，怎麼還會漏電？"
+      },
+      {
+        "t": 172,
+        "title": "不換絕緣，怎麼讓漏電變小？"
+      },
+      {
+        "t": 267,
+        "title": "Guard 包在外面，就是接地嗎？"
+      },
+      {
+        "t": 349,
+        "title": "掃描一加快，11 pA 又回來了？"
+      },
+      {
+        "t": 465,
+        "title": "數字一直跳，要等多久才能記？"
+      },
+      {
+        "t": 601,
+        "title": "曲線怪怪的，先懷疑誰？"
+      },
+      {
+        "t": 701,
+        "title": "結果怎麼寫，別人才接得下去？"
+      }
+    ],
     "formula": "",
     "pre": [],
     "terms": [
@@ -1719,11 +1752,11 @@ window.UNITS = [
       }
     ],
     "points": [
-      "先估假電流，再相信讀值。10 V 跨在 1 TΩ 的絕緣上就漏 10 pA（10⁻¹¹ A）。以 Keithley 2636B 的 SMU（Source Measure Unit，電源量測單元）規格估：Guard 失調小於 4 mV（電流小於 10 mA 時），殘漏最多約 4 fA（4×10⁻¹⁵ A），改善約 2500 倍。機型不同就查自己的規格，並實測開路底噪。",
-      "掃太快會看到假遲滯。位移電流約等於電容乘上電壓變化率，例如 0.1 pF、100 V/s 就是 10 pA。只看迴圈方向分不出它和電荷捕捉；改掃描速率，看迴圈寬度是否約正比於速率。拉長積分時間 NPLC（以市電週期為單位）可壓市電干擾，解不了漏電與介電吸收。",
+      "先估假電流，再相信讀值。10 V 跨在 1 TΩ 的絕緣上就漏 10 pA（10⁻¹¹ A）。以 Keithley 2636B 的 SMU（Source Measure Unit，電源量測單元）規格估：Guard 偏移電壓小於 4 mV（電流小於 10 mA 時），殘漏最多約 4 fA（4×10⁻¹⁵ A），改善約 2500 倍。機型不同就查自己的規格，並實測開路時的讀值。",
+      "掃太快會看到假遲滯。位移電流約等於電容乘上電壓變化率，例如 0.1 pF、100 V/s 就是 10 pA。只看迴圈方向分不出它和電荷捕捉；改掃描速率，看迴圈寬度是否約正比於速率。拉長積分時間 NPLC（以市電週期為單位）可壓市電干擾，解不了漏電與介電吸收。也要等讀值穩定再記：把迴路簡化成一個電阻乘一個電容，1 GΩ × 100 pF 的時間常數是 0.1 秒：等 1 個時間常數到約 63%，等 7 個差不到千分之一。實際線路剛加電壓時，常先衝出一股電流再慢慢退，這個簡化模型沒有算進去；所以要看讀值的中心停了沒有，不要只背秒數。",
       "曲線偏了，先列候選再測。0.96 V 的壓降在 10 µA 需要約 96 kΩ，在 1 nA 需要約 960 MΩ；所以用低電流定電流法取 Vth（臨界電壓）時，接觸電阻通常不是首要嫌疑。偏壓應力、光照、殘留電荷都列為待查線索，用重新紮針與參考元件分辨。高電流區線性外插時，差的接觸仍可能造成偏差。",
       "限流（compliance）不保證不過衝。限流電路要時間反應，寄生電容在 forming／SET（電阻式記憶體第一次導通／寫成低阻）瞬間放電，實際電流可能超過設定值。限流元件緊鄰待測物（例如一顆電晶體串一顆記憶體的 1T1R）可減少寄生電容。",
-      "不確定度的 A 類、B 類分的是評估方法，不是隨機與系統誤差。例：量 10 次、標準差 0.019 V，得 A 類 0.0060 V；B 類 0.0040 V；兩者不相關時合成 0.0072 V，乘 k＝2 得 0.014 V。本例有效自由度約 19，要講 95% 時 k 約 2.09。名詞定義引用要寫版本：至 2026-12-31，VIM（國際計量詞彙）現行版是第 3 版，第 4 版尚未發布。",
+      "不確定度的 A 類、B 類分的是評估方法，不是隨機與系統誤差。例：量 10 次、標準差 0.019 V，得 A 類 0.0060 V；B 類 0.0040 V；兩者不相關時合成 0.0072 V，乘 k＝2 得 0.014 V。本例有效自由度約 19，要講 95% 時 k 約 2.09；若只有 10 次重複量的 A 類（自由度 9），k 約 2.26。名詞定義引用要寫版本：至 2026-12-31，VIM（國際計量詞彙）現行版是第 3 版，第 4 版尚未發布。",
       "Guard 帶電：它和 Force 同電位，不是接地。超過 30 Vrms／42 Vpeak 要用完整包住待測物的屏蔽罩並接互鎖。關掉輸出不等於已放電。實際作業以所屬單位環安規定與負責人核可為準。"
     ],
     "practice": {
@@ -1742,6 +1775,7 @@ window.UNITS = [
     "hook": "螢幕上的 10 pA 是元件的嗎？",
     "goals": [
       "能用歐姆定律估出漏電流，判斷讀值裡可能混了多少假電流。",
+      "能改變掃描速率，分辨讀值裡的位移電流。",
       "能說明 Guard 端為什麼要當帶電端處理。",
       "能寫出附單位、來源與不確定度的量測結果。"
     ],
@@ -1771,6 +1805,7 @@ window.UNITS = [
         "t": "BIPM JCGM 出版品頁（VIM 現行版）",
         "url": "https://www.bipm.org/en/committees/jc/jcgm/publications"
       },
+      "Hartung, W. et al. (2015). In-Situ Measurements of the Secondary Electron Yield in an Accelerator Environment: Instrumentation and Methods. Nuclear Instruments and Methods in Physics Research A, 783, 95–109. doi:10.1016/j.nima.2015.01.092",
       "Kinoshita, K. et al. (2008). Reduction in the reset current in a resistive random access memory consisting of NiOx brought about by reducing a parasitic capacitance. Applied Physics Letters, 93, 033506. doi:10.1063/1.2959065"
     ]
   },
@@ -1779,7 +1814,40 @@ window.UNITS = [
     "tags": "",
     "status": "planned",
     "segWord": "小節",
-    "sections": [],
+    "sections": [
+      {
+        "t": 0,
+        "title": "曲線往左跑，查詢卻說 0 筆"
+      },
+      {
+        "t": 111,
+        "title": "門檻寫 0.5，為什麼抓不到？"
+      },
+      {
+        "t": 205,
+        "title": "問同一台儀器，撈出一整串"
+      },
+      {
+        "t": 301,
+        "title": "回來兩列，就是兩次異常？"
+      },
+      {
+        "t": 385,
+        "title": "溫度查到 0 筆，就是沒事？"
+      },
+      {
+        "t": 523,
+        "title": "量測前載台 61 度，就是它？"
+      },
+      {
+        "t": 664,
+        "title": "交給電腦天天查，就不會漏？"
+      },
+      {
+        "t": 774,
+        "title": "下次看到 0 筆，先問四件事"
+      }
+    ],
     "formula": "",
     "pre": [],
     "terms": [
@@ -1885,7 +1953,40 @@ window.UNITS = [
     "tags": "",
     "status": "planned",
     "segWord": "小節",
-    "sections": [],
+    "sections": [
+      {
+        "t": 0,
+        "title": "總良率上升，要報喜嗎？"
+      },
+      {
+        "t": 80,
+        "title": "三條都掉，指針憑什麼往上？"
+      },
+      {
+        "t": 193,
+        "title": "0.38 拆開，誰推誰拉？"
+      },
+      {
+        "t": 296,
+        "title": "數字變小，就確定退步了嗎？"
+      },
+      {
+        "t": 423,
+        "title": "同一盒晶粒，良率有幾個答案？"
+      },
+      {
+        "t": 522,
+        "title": "良率掉了，先去轉旋鈕？"
+      },
+      {
+        "t": 642,
+        "title": "多對 6 張，算不算進步？"
+      },
+      {
+        "t": 749,
+        "title": "週會最後兩題：選哪個？怎麼報？"
+      }
+    ],
     "formula": "",
     "pre": [],
     "terms": [
@@ -1895,15 +1996,15 @@ window.UNITS = [
         "d": "分組看是一個方向，合併起來卻變成相反方向。常見原因是各組占比變了。"
       },
       {
+        "zh": "製程效應／組合效應",
+        "en": "Rate effect / Mix effect",
+        "d": "總良率的變化拆成兩塊：各產品良率變了多少，以及各產品占比變了多少。這種拆法叫 Kitagawa 分解。"
+      },
+      {
         "zh": "百分點",
         "en": "Percentage point",
         "c": "pp",
         "d": "兩個百分比直接相減的單位。良率 89% 到 90% 是增加 1 個百分點。"
-      },
-      {
-        "zh": "Kitagawa 分解",
-        "en": "Kitagawa decomposition",
-        "d": "把總比率的變化拆成兩塊：各組自己的比率變化，以及各組占比變化。"
       },
       {
         "zh": "指數加權移動平均",
@@ -1933,12 +2034,12 @@ window.UNITS = [
       }
     ],
     "points": [
-      "教學示意｜合成資料：整體良率 89.66% → 90.04%（兩期各 10,000 顆），看起來多 0.38 個百分點，但 95% 區間約 −0.46 到 +1.22，含 0，統計上還不能說確實上升。這個區間把每顆晶粒當獨立樣本；同一晶圓的晶粒常一起好壞，實際的不確定度通常更大。",
-      "分產品看，三條線的良率數字都下降：95.01→93.31、88.51→86.01、84.00→83.14（%）。前兩條的區間不含 0；第三條約 −3.2 到 +1.5，單看它還不能說退步。Kitagawa 分解：製程效應 −1.77、組合效應 +2.15，相加是 +0.38 個百分點。高良率產品占比變大，蓋住了下滑。",
-      "抓小偏移不能只靠單點 3σ。另一組合成的臨界電壓資料（平均 0.40 V、σ＝0.08 V），從第 21 批起加 0.12 V（1.5σ）：EWMA（λ＝0.2、L＝3）第 23 批示警，「3 點中 2 點超過 2σ」第 22 批就示警，單點 3σ 到第 30 批都沒有。一次示範不能排名；要重複模擬很多次，一起比偵測延遲和誤報率。",
-      "比良率之前先講清楚口徑：以晶粒、晶圓還是批為分母；重測算第一次還是最後一次；排除了哪些樣品；用哪段日期。定義不同，同一個「良率」會算出不同數字。",
-      "「多對幾題」要看配對結果，也要看題目有沒有看過。同一批題目救回 6 題、弄壞 0 題，McNemar 精確檢定 p 約 0.031；但若這批題目用來調整過方法，換新題可能沒有進步，要用保留盲測集確認，並一起報代價。反過來，p 不顯著也不等於沒有效果。",
-      "多方案比較：權重不為負的加權總分下，被支配的方案贏不了支配它的方案；但在 Pareto 前緣上，也不保證有某組權重能讓它排第一。報告要附敏感度分析。只改一個權重找到的翻盤點，只在其他權重照原比例時成立。"
+      "教學示意｜合成資料：總良率 89.66% → 90.04%（兩期各 10,000 顆），看起來多 0.38 個百分點，但 95% 區間約 −0.46 到 +1.22，含 0，統計上還不能說確實上升。這個區間把每顆晶粒當獨立樣本；同一晶圓的晶粒常一起好壞，實際的不確定度通常更大。",
+      "分產品看，三條線的良率數字都下降：成熟品 95.01→93.31、中階品 88.51→86.01、先進品 84.00→83.14（%）。前兩條的區間不含 0；先進品 −3.24 到 +1.53，單看它還不能說退步。Kitagawa 分解（影片只說「拆成兩塊」）：製程效應 −1.77、組合效應 +2.15，相加是 +0.38 個百分點。高良率產品占比變大，蓋住了下滑。",
+      "調機台前，先看管制圖有沒有超出平常的晃動。製程本來穩定時，每批都把偏差全額反向補回去，標準差反而變成約 1.41 倍；真的偏掉而且留在那裡，才該調整。延伸閱讀（影片沒講）：抓小偏移不能只靠單點 3σ。另一組合成的臨界電壓資料（平均 0.40 V、σ＝0.08 V），從第 21 批起加 0.12 V（1.5σ）：EWMA（λ＝0.2、L＝3）第 23 批示警，「3 點中 2 點超過 2σ」第 22 批就示警，單點 3σ 到第 30 批都沒有。一次示範不能排名；要重複模擬很多次，一起比偵測延遲和誤報率。",
+      "比良率之前先講清楚口徑：以晶粒、晶圓還是批為分母；第幾次測（重測算第一次還是最後一次）；排除了哪些樣品；用哪段日期。影片裡同一盒 25 顆晶粒，照不同口徑算出 76%、70%、84%、85%、90% 五個答案。",
+      "「多對幾題」要看配對結果，也要看題目有沒有看過。同一批題目救回 6 題、弄壞 0 題，McNemar 精確檢定 p 約 0.031；但若這批題目用來調整過方法，換新題可能沒有進步，要用保留盲測集（影片叫「沒看過的照片」）確認，並一起報代價。影片換成沒看過的照片後，救回 4、弄壞 2，p 約 0.69，還看不出進步；這也不等於沒有效果。",
+      "多方案比較：權重不為負的加權總分下，被支配的方案贏不了支配它的方案；但在 Pareto 前緣上，也不保證有某組權重能讓它排第一。報告要附敏感度分析：影片的三個方案，效果的權重低於 62.5% 第一名就換人，這個數字只適用那組分數。只改一個權重找到的翻盤點，也只在其他權重照原比例時成立。"
     ],
     "practice": {
       "intro": "",
@@ -1965,6 +2066,19 @@ window.UNITS = [
       "E. M. Kitagawa, “Components of a Difference Between Two Rates,” Journal of the American Statistical Association, 50(272), 1168–1194, 1955. DOI: 10.1080/01621459.1955.10501299",
       "S. W. Roberts, “Control Chart Tests Based on Geometric Moving Averages,” Technometrics, 1(3), 239–250, 1959. DOI: 10.1080/00401706.1959.10489860",
       "Q. McNemar, “Note on the Sampling Error of the Difference Between Correlated Proportions or Percentages,” Psychometrika, 12(2), 153–157, 1947. DOI: 10.1007/BF02295996",
+      "M. H. Hansen, V. N. Nair & D. J. Friedman, “Monitoring Wafer Map Data From Integrated Circuit Fabrication Processes for Spatially Clustered Defects,” Technometrics, 39(3), 241–253, 1997. DOI: 10.1080/00401706.1997.10485116",
+      "J. F. MacGregor, “A Different View of the Funnel Experiment,” Journal of Quality Technology, 22(4), 255–259, 1990. DOI: 10.1080/00224065.1990.11979256",
+      "D. G. Altman & J. M. Bland, “Absence of evidence is not evidence of absence,” BMJ, 311(7003), 485, 1995. DOI: 10.1136/bmj.311.7003.485",
+      "R. L. Wasserstein & N. A. Lazar, “The ASA Statement on p-Values: Context, Process, and Purpose,” The American Statistician, 70(2), 129–133, 2016. DOI: 10.1080/00031305.2016.1154108",
+      "C. Dwork et al., “The reusable holdout: Preserving validity in adaptive data analysis,” Science, 349(6248), 636–638, 2015. DOI: 10.1126/science.aaa9375",
+      {
+        "t": "Minitab：漏斗實驗",
+        "url": "https://support.minitab.com/en-us/minitab/macro-library/macro-files/educational-macros/funnel/"
+      },
+      {
+        "t": "NIST/SEMATECH e-Handbook：管制圖是什麼",
+        "url": "https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc31.htm"
+      },
       {
         "t": "NIST/SEMATECH e-Handbook：EWMA 管制圖",
         "url": "https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc324.htm"
@@ -1980,24 +2094,57 @@ window.UNITS = [
     "tags": "",
     "status": "planned",
     "segWord": "小節",
-    "sections": [],
+    "sections": [
+      {
+        "t": 0,
+        "title": "突破極限、信已寄出，能信嗎？"
+      },
+      {
+        "t": 112,
+        "title": "每一格都填了，就能過嗎？"
+      },
+      {
+        "t": 205,
+        "title": "42.3，到底低過了什麼？"
+      },
+      {
+        "t": 326,
+        "title": "換個機制，就可以放行？"
+      },
+      {
+        "t": 423,
+        "title": "卡片寫「實測」，誰來作證？"
+      },
+      {
+        "t": 547,
+        "title": "主管回一個「好」，是好哪一件？"
+      },
+      {
+        "t": 635,
+        "title": "信到底寄了沒，問誰才準？"
+      },
+      {
+        "t": 754,
+        "title": "帳本全部記下，就改不掉？"
+      }
+    ],
     "formula": "",
     "pre": [],
     "terms": [
       {
         "zh": "語意系統驗證層",
         "en": "Semantic System Verification Layer (SSVL)",
-        "d": "SERC（美國系統工程研究中心）手冊的用詞：用開放世界推理、封閉世界的 SHACL 檢查與圖分析查證模型。"
+        "d": "延伸，影片沒講。SERC（美國系統工程研究中心）手冊的用詞：用開放世界推理、封閉世界的 SHACL 檢查與圖分析查證模型。"
       },
       {
         "zh": "查證與確認",
         "en": "Verification and validation",
-        "d": "Verification 問「有沒有照規定做對」；Validation 問「做出來的是不是需要的東西」。"
+        "d": "延伸，影片沒講。Verification 問「有沒有照規定做對」；Validation 問「做出來的是不是需要的東西」。"
       },
       {
         "zh": "參照完整性",
         "en": "Referential integrity",
-        "d": "資料裡指到的編號（例如探針、溯源來源）要真的存在，而且型別正確。"
+        "d": "延伸，影片沒講。資料裡指到的編號（例如探針、溯源來源）要真的存在，而且型別正確。"
       },
       {
         "zh": "白名單",
@@ -2007,12 +2154,12 @@ window.UNITS = [
       {
         "zh": "冪等",
         "en": "Idempotency",
-        "d": "同一個請求送一次和送多次，效果相同。重試寄信、下指令前要先做到這點。"
+        "d": "延伸，影片沒講。同一個請求送一次和送多次，效果相同。重試寄信、下指令前要先做到這點。"
       },
       {
         "zh": "雜湊鏈",
         "en": "Hash chain",
-        "d": "每筆紀錄的雜湊值包含前一筆，改中間會被發現；要防截掉尾端，還得在外部存封條。"
+        "d": "每筆紀錄的雜湊值都把前一筆算進去，只改中間某一筆會對不上。整串重算或截掉尾端，要靠存在外部的封條才看得出來。"
       },
       {
         "zh": "人工核准",
@@ -2027,12 +2174,12 @@ window.UNITS = [
       }
     ],
     "points": [
-      "AI 只負責提議。順序是：資料通過 SHACL（資料形狀檢查）→ 附檢查報告送人核准，核准綁定內容雜湊值 → 程式執行。把核准排在驗證前面，核准的人看到的就是沒驗過的內容。",
-      "缺資料要當違規。寫得鬆的規則，遇到空資料、欄位名拼錯、缺溫度、探針編號不存在，可能照樣回「符合」。布林欄只收 true／false（Python 的 bool(\"false\") 會得到 True）；單位依參數列白名單，先換算再比門檻；拒收 NaN（非數值）與無限大。",
-      "「SS 42.3 突破極限」要附證據。次臨界擺幅（SS）在 300 K 的熱放射下限約 59.5 mV/dec。低於它要靠穿隧、負電容這類機制，自己填一個旗標不能當免檢證明；至少要雙向掃描、閘極漏電與重複性的資料。",
-      "通過只代表「沒有發現規則違反」。來源規則只擋「標成模擬或合成，卻宣稱實測」的矛盾，一開始就標錯的查不到；實測宣稱還要比對原始檔雜湊、儀器紀錄並人工稽核。測試全過也不代表護欄有效：要斷言哪個節點觸發哪條規則，並加反例。",
-      "「信已寄出」要查工具紀錄，不看 AI 的說法。逾時也不等於失敗，動作可能已經生效。呼叫外部動作前，先把一筆帶唯一鍵的 in_progress 紀錄寫進磁碟；重啟遇到它就先查證，不直接重送。Python 的 asyncio.Lock 只管同一事件迴圈，擋不住另一個行程。",
-      "核准要指得出是哪一個動作，一句「好」或「ok」不夠。對外或硬體動作要顯示參數，用專屬按鈕或動作代碼核准。雜湊鏈的封條只記當時的筆數與末行雜湊：之後新增的紀錄被刪，抓不到。驗證時比對第 count 筆的雜湊，紀錄即時送到外部保存。"
+      "先問這句話是講資料，還是講動作。講資料就去查原始檔與量測條件，講動作就去查工具紀錄。AI 只負責提議：資料依序過格式、物理底線、來源三道檢查，再附檢查報告交給人核准，程式才執行並留下紀錄。核准要綁定內容的指紋（雜湊值）；內容改過，就重新檢查、重新核准。四道閘門是本站的整理方式，不是業界標準。",
+      "每一格都填了，也可能是錯的：布林欄只收 true／false（Python 的 bool(\"false\") 會得到 True）；單位依參數列白名單，先換算再比門檻。延伸（影片沒講）：缺資料也要當違規。空資料、欄位名拼錯、缺溫度、探針編號不存在，寫得鬆的規則可能照樣回「符合」；NaN（非數值）與無限大也要拒收。",
+      "「SS 42.3 突破極限」要附證據。理想的熱發射（也叫熱放射）開關，次臨界擺幅（SS）下限隨溫度變：295 K 約 58.53、300 K 約 59.53、305 K 約 60.52 mV/dec，所以一定要填量測溫度，也要考慮量測誤差。低於它可能來自穿隧、負電容這類機制，也可能是漏電或掃描速度造成的假象；自己填一個旗標不能當免檢證明，至少要有雙向掃描、閘極漏電與重複性的資料。",
+      "通過只代表「沒有發現規則違反」，不等於內容正確。來源規則擋得住「標成模擬或合成，卻宣稱實測」的矛盾，一開始就標錯的查不到；實測宣稱還要比對原始檔指紋與儀器紀錄。延伸（影片沒講）：再加人工稽核；測試護欄時要斷言哪個節點觸發哪條規則，並加反例。",
+      "「信已寄出」要查工具紀錄，不看 AI 的說法。收下、送到、看過是三件事。逾時代表還不知道結果，不是失敗：寄之前先把一筆帶編號的「進行中」紀錄寫進磁碟，遇到逾時就拿編號查證；確定沒收下才重寄，查不清楚就交給人。延伸（影片沒講）：Python 的 asyncio.Lock 只管同一事件迴圈，擋不住另一個行程。",
+      "核准要指得出是哪一個動作、寄給誰、哪一份內容，一句「好」不夠。帳本用雜湊鏈：只改中間某一筆，前後就對不上；但整串重算或刪掉尾端，鏈本身看不出來，要和存在別人那裡的封條（筆數與最後一筆的指紋）比對。封條只保護封存之前的紀錄，之後新增的被刪，抓不到，所以紀錄要即時送到外部保存。"
     ],
     "practice": {
       "intro": "",
@@ -2049,7 +2196,7 @@ window.UNITS = [
     "title": "AI 代理與放行規則：先驗證，再核准，再執行",
     "hook": "AI 說「突破極限、信已寄出」，能信嗎？",
     "goals": [
-      "能舉出缺資料、假字串、假單位怎麼讓規則放行，並提出修法。",
+      "能舉出假字串、假單位（延伸：缺資料）怎麼讓規則放行，並提出修法。",
       "能排出驗證、核准、執行、留紀錄的順序。",
       "能說明「檢查通過」證明了什麼、沒有證明什麼。"
     ],
@@ -2063,7 +2210,31 @@ window.UNITS = [
         "t": "Python 文件：asyncio Synchronization Primitives",
         "url": "https://docs.python.org/3/library/asyncio-sync.html"
       },
-      "Ionescu, A. M. & Riel, H. (2011). Tunnel field-effect transistors as energy-efficient electronic switches. Nature, 479, 329. doi:10.1038/nature10679"
+      "Ionescu, A. M. & Riel, H. (2011). Tunnel field-effect transistors as energy-efficient electronic switches. Nature, 479, 329. doi:10.1038/nature10679",
+      "Choi, W. Y. et al. (2007). Tunneling Field-Effect Transistors (TFETs) With Subthreshold Swing (SS) Less Than 60 mV/dec. IEEE Electron Device Letters, 28(8), 743–745. doi:10.1109/LED.2007.901273",
+      "Salahuddin, S. & Datta, S. (2008). Use of Negative Capacitance to Provide Voltage Amplification for Low Power Nanoscale Devices. Nano Letters, 8(2), 405–410. doi:10.1021/nl071804g",
+      "Cao, W. & Banerjee, K. (2020). Is negative capacitance FET a steep-slope logic switch? Nature Communications, 11, 196. doi:10.1038/s41467-019-13797-9",
+      "Wu, P. & Appenzeller, J. (2021). Artificial Sub-60 Millivolts/Decade Switching in a Metal–Insulator–Metal–Insulator–Semiconductor Transistor without a Ferroelectric Component. ACS Nano, 15(3), 5158–5164. doi:10.1021/acsnano.0c10344",
+      {
+        "t": "NIST FIPS 180-4：SHA 雜湊標準",
+        "url": "https://csrc.nist.gov/pubs/fips/180-4/upd1/final"
+      },
+      {
+        "t": "RFC 9110：HTTP 語意（什麼情況可以自動重送）",
+        "url": "https://www.rfc-editor.org/rfc/rfc9110.html#section-9.2.2"
+      },
+      {
+        "t": "RFC 5321：郵件傳輸",
+        "url": "https://www.rfc-editor.org/rfc/rfc5321.html"
+      },
+      {
+        "t": "RFC 8098：郵件回條",
+        "url": "https://www.rfc-editor.org/rfc/rfc8098.html"
+      },
+      {
+        "t": "OWASP：交易授權檢查表",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Transaction_Authorization_Cheat_Sheet.html"
+      }
     ]
   },
   {
@@ -2071,7 +2242,40 @@ window.UNITS = [
     "tags": "",
     "status": "planned",
     "segWord": "小節",
-    "sections": [],
+    "sections": [
+      {
+        "t": 0,
+        "title": "口試簡報，只放最漂亮的那條"
+      },
+      {
+        "t": 124,
+        "title": "「可望改善」，這句話會錯嗎？"
+      },
+      {
+        "t": 212,
+        "title": "先畫線，再看資料"
+      },
+      {
+        "t": 310,
+        "title": "論文說的「顯著」，回答了什麼？"
+      },
+      {
+        "t": 392,
+        "title": "12 顆都量完，可以下結論？"
+      },
+      {
+        "t": 534,
+        "title": "規則先鎖好，24 爐再開跑"
+      },
+      {
+        "t": 685,
+        "title": "引用之前，先查兩件事"
+      },
+      {
+        "t": 770,
+        "title": "下一個實驗前，先寫這一句"
+      }
+    ],
     "formula": "",
     "pre": [],
     "terms": [
@@ -2079,6 +2283,11 @@ window.UNITS = [
         "zh": "可否證",
         "en": "Falsifiability",
         "d": "假說要事先說得出「看到什麼結果就算錯」。"
+      },
+      {
+        "zh": "預先註冊",
+        "en": "Preregistration",
+        "d": "看到資料之前，先把假說、樣本數、判定規則與分析方法寫好，交到事後改不了的登錄庫。之後若必須偏離計畫，另外公開註明時間與理由。"
       },
       {
         "zh": "最小有意義差異",
@@ -2112,9 +2321,9 @@ window.UNITS = [
       }
     ],
     "points": [
-      "實驗前先畫三區：支持、推翻、灰區。用效應量的信賴區間（CI）對照「最小有意義差異」，落不進支持或推翻的一律歸灰區，並寫明樣本數、實驗單位與區間算法。推翻條件要推得翻：主張熱活化傳導，就寫「活化能的信賴區間低於預設值」或「Arrhenius 擬合輸給競爭模型」。",
-      "不顯著不等於沒有效應。常態分布模擬中，每組 12 顆、離散度真的縮小 25%，Brown–Forsythe 檢定只有約 10% 抓得到；兩組完全沒差時，樣本四分位距（IQR）仍約有 27% 機率看起來縮小 25% 以上。樣本數要事先用模擬決定。",
-      "同一顆量 20 次不是 n＝20；實驗單位是獨立施加處理的次數。模擬中每組只處理 1 批、每批 12 顆：批間標準差是批內的 0.5 倍時，一般 t 檢定偽陽性約 31%（名目 5%）；1 倍時約 57%。元件數與批次數要分開報。",
+      "實驗前先畫三區：支持、推翻、灰區（影片叫「證據不足」）。用效應量的信賴區間（CI）對照「最小有意義差異」，落不進支持或推翻的一律歸灰區，並寫明樣本數、實驗單位與區間算法。推翻條件要推得翻：主張熱活化傳導，就寫「活化能的信賴區間低於預設值」或「Arrhenius 擬合輸給競爭模型」。",
+      "不顯著不等於沒有效應；顯著也只說資料和「沒有差別」不太合，沒有回答差得夠不夠用。常態分布模擬中，每組 12 顆且彼此獨立、離散度真的縮小 25%，Brown–Forsythe 檢定只有約 10% 抓得到；兩組完全沒差時，樣本四分位距（IQR）仍約有 27% 機率看起來縮小 25% 以上。樣本數要事先用模擬決定。",
+      "同一顆量 20 次不是 n＝20；實驗單位是能獨立施加處理的最小單位（影片裡是一爐，這裡叫一批），n 是獨立做了幾次。模擬中每組只處理 1 批、每批 12 顆：批間標準差是批內的 0.5 倍時，一般 t 檢定偽陽性約 31%（名目 5%）；1 倍時約 57%。元件數與批次數要分開報；批間差異大時，多跑幾批比同一批多量幾顆有用。",
       "放最好看的曲線，就說它排第幾，並交代挑圖規則與整批分布。每個數值標清楚是實測、模擬、合成還是文獻。自動檢查抓不到一開始就標錯的來源，所以原始檔要留著。探索時看到的新現象，用新批次再驗一次。",
       "撤稿論文不當研究依據；有勘誤的仍可引用，但要讀勘誤、引更正後版本。Crossref 收錄的 Retraction Watch 資料可查撤稿，勘誤收得不完整，還要看出版社頁面。AI 給的書目，查證並讀過全文前只是待查線索。",
       "投 IEEE 刊物，AI 生成的內容要在致謝段揭露系統、段落與使用程度；只做文法潤飾不強制，建議揭露。未發表數據、配方與稿件不上傳到未核准的公開 AI 服務。學位論文造假、變造、抄襲、代寫或其他舞弊，依《學位授予法》第 17 條應撤銷學位。各刊物與單位可能規定更嚴。"
@@ -2158,7 +2367,12 @@ window.UNITS = [
       {
         "t": "Crossref：Retraction Watch 資料",
         "url": "https://www.crossref.org/documentation/retrieve-metadata/retraction-watch/"
-      }
+      },
+      "Altman, D. G., & Bland, J. M. (1995). Absence of evidence is not evidence of absence. BMJ, 311(7003), 485. doi:10.1136/bmj.311.7003.485",
+      "Greenland, S. et al. (2016). Statistical tests, P values, confidence intervals, and power: a guide to misinterpretations. European Journal of Epidemiology, 31(4), 337–350. doi:10.1007/s10654-016-0149-3",
+      "Lakens, D. (2017). Equivalence Tests. Social Psychological and Personality Science, 8(4), 355–362. doi:10.1177/1948550617697177",
+      "Lazic, S. E. et al. (2018). What exactly is ‘N’ in cell culture and animal experiments? PLOS Biology, 16(4), e2005282. doi:10.1371/journal.pbio.2005282",
+      "Nosek, B. A. et al. (2018). The preregistration revolution. Proceedings of the National Academy of Sciences, 115(11), 2600–2606. doi:10.1073/pnas.1708274114"
     ]
   }
 ];
